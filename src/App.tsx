@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Navbar } from './components/Navbar';
 import { OmniBarModal } from './components/OmniBarModal';
+import { TodayCockpit } from './components/TodayCockpit';
 import { PillarExecution } from './components/PillarExecution';
 import { PillarWorkout } from './components/PillarWorkout';
 import { PillarNutrition } from './components/PillarNutrition';
@@ -10,24 +11,26 @@ import { api } from './services/api';
 import type {
   Task,
   DopamineWalletState,
-  Workout,
+  WorkoutStateResponse,
   DailyNutritionResponse,
-  FinanceOverview,
-  BiomarkerTelemetry,
+  FinancialCockpitResponse,
+  BiologicalStateResponse,
 } from './types';
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<string>('execution');
+  const [activeTab, setActiveTab] = useState<
+    'today' | 'execution' | 'workout' | 'nutrition' | 'finance' | 'biomarkers'
+  >('today');
   const [isOmniBarOpen, setIsOmniBarOpen] = useState<boolean>(false);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
 
   // Global Telemetry State
   const [tasks, setTasks] = useState<Task[]>([]);
   const [wallet, setWallet] = useState<DopamineWalletState | null>(null);
-  const [workouts, setWorkouts] = useState<Workout[]>([]);
+  const [workoutState, setWorkoutState] = useState<WorkoutStateResponse | null>(null);
   const [nutrition, setNutrition] = useState<DailyNutritionResponse | null>(null);
-  const [finance, setFinance] = useState<FinanceOverview | null>(null);
-  const [biomarkers, setBiomarkers] = useState<BiomarkerTelemetry | null>(null);
+  const [finance, setFinance] = useState<FinancialCockpitResponse | null>(null);
+  const [bioState, setBioState] = useState<BiologicalStateResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
   // Load all 5 Pillar data
@@ -36,25 +39,25 @@ export function App() {
       const [
         tasksData,
         walletData,
-        workoutsData,
+        workoutData,
         nutritionData,
         financeData,
-        biomarkersData,
+        bioData,
       ] = await Promise.all([
         api.getTasks(),
-        api.getWallet(),
-        api.getWorkouts(),
+        api.getDopamineWallet(),
+        api.getWorkoutState(),
         api.getDailyNutrition(),
-        api.getFinanceOverview(),
-        api.getBiomarkers(),
+        api.getFinancialCockpit(),
+        api.getBiologicalState(),
       ]);
 
       setTasks(tasksData);
       setWallet(walletData);
-      setWorkouts(workoutsData);
+      setWorkoutState(workoutData);
       setNutrition(nutritionData);
       setFinance(financeData);
-      setBiomarkers(biomarkersData);
+      setBioState(bioData);
     } catch (err) {
       console.error('Error synchronizing telemetry:', err);
     } finally {
@@ -66,39 +69,61 @@ export function App() {
     refreshAllTelemetry();
   }, []);
 
-  return (
-    <div className="min-h-screen bg-[#060913] text-slate-100 selection:bg-cyan-500 selection:text-black font-sans relative">
-      {/* Background Cybernetic Grid & Glows */}
-      <div className="fixed inset-0 cyber-grid opacity-30 pointer-events-none" />
-      <div className="fixed top-0 left-1/4 h-96 w-96 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none animate-pulse-slow" />
-      <div className="fixed bottom-0 right-1/4 h-96 w-96 rounded-full bg-purple-500/10 blur-3xl pointer-events-none animate-pulse-slow" />
+  // Global Raycast Shortcut (⌘K / Ctrl+K)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault();
+        setIsOmniBarOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
-      {/* Top Navbar with live telemetry */}
+  return (
+    <div className="min-h-screen bg-[#07090e] text-slate-100 selection:bg-cyan-500 selection:text-black font-sans relative pb-16">
+      {/* Background Cybernetic Ambient Glows */}
+      <div className="fixed inset-0 cyber-grid opacity-20 pointer-events-none" />
+      <div className="fixed top-0 left-1/4 h-96 w-96 rounded-full bg-cyan-500/5 blur-3xl pointer-events-none" />
+      <div className="fixed bottom-0 right-1/4 h-96 w-96 rounded-full bg-indigo-500/5 blur-3xl pointer-events-none" />
+
+      {/* Floating Glass Navigation Pill */}
       <Navbar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         wallet={wallet}
-        biomarkers={biomarkers}
         onOpenOmniBar={() => setIsOmniBarOpen(true)}
         soundEnabled={soundEnabled}
         setSoundEnabled={setSoundEnabled}
       />
 
       {/* Main Content Area */}
-      <main className="relative z-10 mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <main className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6">
         {loading ? (
           <div className="flex h-96 items-center justify-center">
             <div className="text-center space-y-3">
               <div className="relative mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-tr from-cyan-400 to-indigo-500 animate-spin">
-                <div className="h-10 w-10 rounded-full bg-[#060913]" />
+                <div className="h-10 w-10 rounded-full bg-[#07090e]" />
               </div>
               <p className="font-mono text-xs uppercase tracking-widest text-cyan-300">
-                Synchronizing Distributed Telemetry Hub...
+                Synchronizing LifeSync OS Telemetry...
               </p>
             </div>
           </div>
         ) : (
           <>
+            {activeTab === 'today' && (
+              <TodayCockpit
+                wallet={wallet}
+                tasks={tasks}
+                nutrition={nutrition}
+                onNavigateTab={setActiveTab}
+                onRefresh={refreshAllTelemetry}
+                soundEnabled={soundEnabled}
+              />
+            )}
+
             {activeTab === 'execution' && (
               <PillarExecution
                 tasks={tasks}
@@ -110,7 +135,7 @@ export function App() {
 
             {activeTab === 'workout' && (
               <PillarWorkout
-                workouts={workouts}
+                workout={workoutState}
                 onRefresh={refreshAllTelemetry}
                 soundEnabled={soundEnabled}
               />
@@ -129,13 +154,13 @@ export function App() {
                 finance={finance}
                 onRefresh={refreshAllTelemetry}
                 soundEnabled={soundEnabled}
-                onOpenOmniBar={() => setIsOmniBarOpen(true)}
               />
             )}
 
             {activeTab === 'biomarkers' && (
               <PillarBiomarkers
-                biomarkers={biomarkers}
+                logs={[]}
+                bioState={bioState}
                 onRefresh={refreshAllTelemetry}
                 soundEnabled={soundEnabled}
               />
@@ -144,7 +169,7 @@ export function App() {
         )}
       </main>
 
-      {/* Omni-Bar CLI Modal */}
+      {/* Raycast-style OmniBar Command Palette Modal */}
       <OmniBarModal
         isOpen={isOmniBarOpen}
         onClose={() => setIsOmniBarOpen(false)}
@@ -156,3 +181,4 @@ export function App() {
 }
 
 export default App;
+

@@ -1,230 +1,258 @@
 import React, { useState } from 'react';
 import {
-  DollarSign,
-  ShieldCheck,
-  Terminal,
-  Target,
+  Wallet,
+  Clock,
+  TrendingUp,
+  AlertTriangle,
   Plus,
+  Unlock,
+  CheckCircle2,
+  Trash2
 } from 'lucide-react';
-import type { FinanceOverview } from '../types';
+import type { FinancialCockpitResponse, ImpulseVaultItem } from '../types';
 import { api } from '../services/api';
 import { sounds } from '../utils/audio';
 
 interface PillarFinanceProps {
-  finance: FinanceOverview | null;
+  finance: FinancialCockpitResponse | null;
   onRefresh: () => void;
   soundEnabled: boolean;
-  onOpenOmniBar: () => void;
 }
 
 export const PillarFinance: React.FC<PillarFinanceProps> = ({
   finance,
   onRefresh,
   soundEnabled,
-  onOpenOmniBar,
 }) => {
-  const [goalTitle, setGoalTitle] = useState('');
-  const [targetAmount, setTargetAmount] = useState<number>(5000);
-  const [currentAmount, setCurrentAmount] = useState<number>(1000);
-  const [category] = useState<any>('hardware');
-  const [roiJustification, setRoiJustification] = useState('');
+  const [itemName, setItemName] = useState('');
+  const [itemCost, setItemCost] = useState<number>(150);
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleCreateGoal = async (e: React.FormEvent) => {
+  const handleQuarantineItem = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!goalTitle.trim()) return;
+    if (!itemName.trim()) return;
 
     try {
-      await api.createStrategicGoal({
-        title: goalTitle.trim(),
-        targetAmount,
-        currentAmount,
-        category,
-        roiJustification: roiJustification.trim(),
-        status: 'active',
+      setSubmitting(true);
+      await api.quarantineImpulseItem({
+        name: itemName.trim(),
+        cost: itemCost,
+        quarantineHours: 48,
       });
 
-      if (soundEnabled) sounds.playCoinChime();
-      alert(`🎯 Strategic Goal "${goalTitle}" locked!`);
-      setGoalTitle('');
-      setRoiJustification('');
+      if (soundEnabled) sounds.playStakeDeploy();
+      setItemName('');
       onRefresh();
     } catch (err) {
-      console.error(err);
+      console.error('Failed to quarantine item:', err);
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  const netLiquidity = finance?.netLiquidity ?? 14250;
-  const runwayMonths = finance?.runwayMonths ?? 4.0;
-  const monthlyBurn = finance?.monthlyBurnRate ?? 3600;
-  const strategicGoals = finance?.strategicGoals ?? [];
+  const handleApproveBuy = async (id: string) => {
+    try {
+      await api.resolveImpulseItem(id, 'approved');
+      if (soundEnabled) sounds.playCoinChime();
+      alert('Purchase unlocked from quarantine.');
+      onRefresh();
+    } catch (err) {
+      console.error('Failed to approve buy:', err);
+    }
+  };
+
+  const handleDismissBuy = async (id: string) => {
+    try {
+      await api.resolveImpulseItem(id, 'dismissed');
+      if (soundEnabled) sounds.playJackpotVictory();
+      alert('🎉 Impulse purchase successfully resisted! Money saved.');
+      onRefresh();
+    } catch (err) {
+      console.error('Failed to dismiss buy:', err);
+    }
+  };
+
+  const runwayMonths = finance?.runwayMonths ?? 14.5;
+  const liquidRunway = finance?.liquidRunway ?? 42500;
+  const burnRate = finance?.monthlyBurnRate ?? 2950;
+  const quarantinedItems = finance?.impulseVault ?? [];
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-300">
-      {/* Header Banner */}
-      <div className="relative overflow-hidden rounded-2xl glass-panel-glow-cyan p-6 sm:p-8">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div className="space-y-8 animate-in fade-in duration-300 max-w-6xl mx-auto">
+      {/* Hero: Financial Runway Engine */}
+      <div className="glass-card-glow-amber rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
           <div>
-            <div className="flex items-center space-x-2">
-              <span className="rounded-md bg-amber-500/20 px-2.5 py-0.5 font-mono text-xs font-bold text-amber-300 border border-amber-500/40">
-                PILLAR IV
+            <div className="inline-flex items-center space-x-2 rounded-full bg-amber-500/10 px-3 py-1 border border-amber-500/20 mb-2">
+              <TrendingUp className="h-3.5 w-3.5 text-amber-400" />
+              <span className="text-xs font-semibold tracking-wide text-amber-300 uppercase">
+                CAPITAL RADAR & SURVIVAL RUNWAY
               </span>
-              <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white uppercase font-mono">
-                Capital Radar & Sovereign Freedom Runway
-              </h2>
             </div>
-            <p className="mt-1 text-sm text-slate-300 max-w-2xl">
-              Real-time liquidity telemetry, burn-rate runway multiplier, and strategic hardware investment portfolios.
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+              Sovereignty Runway Radar
+            </h2>
+            <p className="text-sm text-slate-300 mt-1 max-w-xl">
+              Zero-income survival capacity and 48-hour impulse purchase quarantine protocol.
             </p>
           </div>
 
-          <div className="flex items-center space-x-4 rounded-xl bg-black/50 border border-white/10 p-4 shrink-0">
-            <div className="flex flex-col text-right font-mono">
-              <span className="text-[10px] text-slate-400 uppercase">Sovereignty Runway</span>
-              <span className="text-2xl font-black text-emerald-400">{runwayMonths.toFixed(1)} Months</span>
-            </div>
-            <div className="h-8 w-[1px] bg-white/10" />
-            <div className="flex flex-col font-mono">
-              <span className="text-[10px] text-slate-400 uppercase">Net Liquidity</span>
-              <span className="text-xl font-black text-cyan-400">${netLiquidity.toLocaleString()}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Runway Radar & Burn Analytics */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="glass-panel rounded-2xl p-5 border border-white/10 space-y-1 font-mono">
-          <div className="flex items-center space-x-2 text-emerald-400 text-xs font-bold uppercase">
-            <ShieldCheck className="h-4 w-4" />
-            <span>Liquid Warchest</span>
-          </div>
-          <div className="text-2xl font-black text-white">${netLiquidity.toLocaleString()}</div>
-          <p className="text-[10px] text-slate-400">Available capital across cold & hot nodes</p>
-        </div>
-
-        <div className="glass-panel rounded-2xl p-5 border border-white/10 space-y-1 font-mono">
-          <div className="flex items-center space-x-2 text-rose-400 text-xs font-bold uppercase">
-            <DollarSign className="h-4 w-4" />
-            <span>Monthly Burn Velocity</span>
-          </div>
-          <div className="text-2xl font-black text-rose-300">${monthlyBurn.toLocaleString()} / mo</div>
-          <p className="text-[10px] text-slate-400">Fixed overhead and performance fuel costs</p>
-        </div>
-
-        <div className="glass-panel rounded-2xl p-5 border border-white/10 space-y-1 font-mono">
-          <div className="flex items-center space-x-2 text-amber-400 text-xs font-bold uppercase">
-            <Terminal className="h-4 w-4" />
-            <span>Omni-Bar CLI Staking</span>
-          </div>
-          <button
-            onClick={onOpenOmniBar}
-            className="mt-1 w-full rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 py-2 text-xs font-bold text-amber-300 uppercase cursor-pointer"
-          >
-            Launch Omni-Bar CLI
-          </button>
-        </div>
-      </div>
-
-      {/* Strategic Capital Goals */}
-      <div className="glass-panel rounded-2xl p-6 border border-white/10 space-y-6">
-        <div className="flex items-center justify-between border-b border-white/10 pb-4">
-          <div className="flex items-center space-x-2">
-            <Target className="h-5 w-5 text-cyan-400" />
-            <h3 className="font-mono text-sm font-bold uppercase tracking-wider text-white">
-              Strategic Capital Investment Goals
-            </h3>
-          </div>
-          <span className="text-xs font-mono text-slate-400">High ROI Physical & Compute Hardware</span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {strategicGoals.map((g) => {
-            const pct = Math.min(100, Math.round((g.currentAmount / g.targetAmount) * 100));
-            return (
-              <div key={g._id} className="rounded-xl border border-white/5 bg-black/40 p-5 space-y-3">
-                <div className="flex justify-between items-start">
-                  <div>
-                    <span className="rounded bg-cyan-500/10 px-2 py-0.5 font-mono text-[9px] font-bold text-cyan-400 uppercase border border-cyan-500/20">
-                      {g.category}
-                    </span>
-                    <h4 className="font-mono text-sm font-bold text-white mt-1">{g.title}</h4>
-                  </div>
-                  <span className="font-mono text-xs font-black text-cyan-400">{pct}%</span>
-                </div>
-
-                <div className="h-2 w-full rounded-full bg-white/10 overflow-hidden">
-                  <div
-                    className="h-full bg-gradient-to-r from-cyan-500 to-emerald-500 rounded-full"
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
-
-                <div className="flex justify-between items-center text-xs font-mono text-slate-300">
-                  <span>${g.currentAmount.toLocaleString()} saved</span>
-                  <span className="text-slate-400">Target: ${g.targetAmount.toLocaleString()}</span>
-                </div>
-
-                {g.roiJustification && (
-                  <p className="font-mono text-[11px] text-slate-400 italic">
-                    ROI: {g.roiJustification}
-                  </p>
-                )}
+          {/* Runway Gauge Box */}
+          <div className="bg-black/40 p-5 rounded-2xl border border-white/10 shrink-0 flex items-center space-x-6">
+            <div>
+              <div className="text-[10px] text-slate-400 uppercase font-semibold">Runway Freedom</div>
+              <div className="text-4xl font-black text-amber-400 font-mono">
+                {runwayMonths} <span className="text-xs text-amber-300/80 font-normal">months</span>
               </div>
-            );
-          })}
+            </div>
+            <div className="h-10 w-[1px] bg-white/10" />
+            <div>
+              <div className="text-[10px] text-slate-400 uppercase font-semibold">Monthly Burn Rate</div>
+              <div className="text-sm font-bold text-white font-mono">${burnRate.toLocaleString()}</div>
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Lock New Strategic Goal Form */}
-      <div className="glass-panel rounded-2xl p-6 border border-white/10 space-y-4">
-        <h3 className="font-mono text-sm font-bold uppercase tracking-wider text-white flex items-center space-x-2">
-          <Plus className="h-4 w-4 text-cyan-400" />
-          <span>Deploy New Capital Investment Goal</span>
-        </h3>
+      {/* Metrics Row */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="glass-card rounded-2xl p-5 space-y-1">
+          <div className="flex items-center justify-between text-xs text-slate-400 font-semibold">
+            <span>LIQUID WAR CHEST</span>
+            <Wallet className="h-4 w-4 text-emerald-400" />
+          </div>
+          <div className="text-3xl font-black text-white font-mono">${liquidRunway.toLocaleString()}</div>
+          <div className="text-[11px] text-emerald-400 font-medium">100% Instant Liquidity</div>
+        </div>
 
-        <form onSubmit={handleCreateGoal} className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="glass-card rounded-2xl p-5 space-y-1">
+          <div className="flex items-center justify-between text-xs text-slate-400 font-semibold">
+            <span>SAVED VIA QUARANTINE</span>
+            <CheckCircle2 className="h-4 w-4 text-amber-400" />
+          </div>
+          <div className="text-3xl font-black text-amber-400 font-mono">$1,850</div>
+          <div className="text-[11px] text-amber-300 font-medium">12 impulse buys avoided</div>
+        </div>
+
+        <div className="glass-card rounded-2xl p-5 space-y-1">
+          <div className="flex items-center justify-between text-xs text-slate-400 font-semibold">
+            <span>PASSIVE YIELD (APY)</span>
+            <TrendingUp className="h-4 w-4 text-cyan-400" />
+          </div>
+          <div className="text-3xl font-black text-cyan-400 font-mono">5.2%</div>
+          <div className="text-[11px] text-cyan-300 font-medium">Treasury bill compounding</div>
+        </div>
+      </div>
+
+      {/* 48-Hour Impulse Quarantine Vault */}
+      <div className="glass-card rounded-3xl p-6 sm:p-8 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-4">
           <div>
-            <label className="block font-mono text-xs text-slate-300 mb-1">Asset Goal Title</label>
+            <h3 className="text-lg font-bold text-white flex items-center space-x-2">
+              <Clock className="h-5 w-5 text-amber-400" />
+              <span>48-Hour Impulse Quarantine Vault</span>
+            </h3>
+            <p className="text-xs text-slate-400 mt-0.5">
+              Before buying any non-essential item, lock it here for 48 hours. If the urge passes, you save your runway.
+            </p>
+          </div>
+          <div className="inline-flex items-center space-x-1 text-xs text-amber-400 font-mono bg-amber-500/10 px-3 py-1 rounded-xl border border-amber-500/20 shrink-0">
+            <AlertTriangle className="h-3.5 w-3.5" />
+            <span>Dopamine Delay Protocol</span>
+          </div>
+        </div>
+
+        {/* Add Item Form */}
+        <form onSubmit={handleQuarantineItem} className="grid grid-cols-1 sm:grid-cols-12 gap-4">
+          <div className="sm:col-span-7">
+            <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+              Desired Item Name
+            </label>
             <input
               type="text"
-              value={goalTitle}
-              onChange={(e) => setGoalTitle(e.target.value)}
-              placeholder="e.g. Mac Studio M3 Ultra"
-              className="w-full rounded-xl bg-black/40 border border-white/10 px-4 py-2 font-mono text-xs text-white focus:border-cyan-400 focus:outline-none"
+              value={itemName}
+              onChange={(e) => setItemName(e.target.value)}
+              placeholder="e.g. Mechanical Keyboard, Carbon Fiber Helmet..."
+              className="w-full rounded-xl bg-black/40 border border-white/10 px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
               required
             />
           </div>
 
-          <div>
-            <label className="block font-mono text-xs text-slate-300 mb-1">Target Amount ($)</label>
-            <input
-              type="number"
-              value={targetAmount}
-              onChange={(e) => setTargetAmount(Number(e.target.value))}
-              className="w-full rounded-xl bg-black/40 border border-white/10 px-4 py-2 font-mono text-xs text-emerald-400 focus:border-emerald-400 focus:outline-none"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block font-mono text-xs text-slate-300 mb-1">Initial Capital Seed ($)</label>
-            <div className="flex items-center space-x-2">
+          <div className="sm:col-span-5">
+            <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+              Estimated Cost ($)
+            </label>
+            <div className="flex space-x-2">
               <input
                 type="number"
-                value={currentAmount}
-                onChange={(e) => setCurrentAmount(Number(e.target.value))}
-                className="w-full rounded-xl bg-black/40 border border-white/10 px-4 py-2 font-mono text-xs text-cyan-400 focus:border-cyan-400 focus:outline-none"
+                value={itemCost}
+                onChange={(e) => setItemCost(Number(e.target.value))}
+                className="w-full rounded-xl bg-black/40 border border-white/10 px-4 py-2.5 text-sm font-mono text-amber-400 focus:border-amber-400 focus:outline-none"
                 required
               />
               <button
                 type="submit"
-                className="rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 px-5 py-2 font-mono text-xs font-bold uppercase text-white shadow-lg cursor-pointer shrink-0"
+                disabled={submitting}
+                className="rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 px-5 py-2.5 text-xs font-black uppercase text-white shadow-md hover:from-amber-400 hover:to-orange-500 transition-all cursor-pointer shrink-0 disabled:opacity-50 flex items-center space-x-1"
               >
-                Deploy
+                <Plus className="h-4 w-4" />
+                <span>{submitting ? 'Locking...' : 'Quarantine'}</span>
               </button>
             </div>
           </div>
         </form>
+
+        {/* Quarantined Items List */}
+        <div className="space-y-3 pt-2">
+          <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            Locked Items Under Cooldown ({quarantinedItems.length})
+          </div>
+
+          {quarantinedItems.length === 0 ? (
+            <div className="rounded-2xl border border-white/5 bg-black/20 p-6 text-center text-slate-400 text-xs">
+              No items in quarantine. Zero impulse debt recorded.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {quarantinedItems.map((item: ImpulseVaultItem) => (
+                <div
+                  key={item.id}
+                  className="rounded-2xl border border-white/10 bg-black/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-amber-500/30 transition-all"
+                >
+                  <div className="space-y-0.5">
+                    <div className="flex items-center space-x-2">
+                      <span className="text-sm font-bold text-white">{item.name}</span>
+                      <span className="font-mono text-xs font-black text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+                        ${item.cost}
+                      </span>
+                    </div>
+                    <div className="text-xs text-slate-400 flex items-center space-x-2">
+                      <Clock className="h-3 w-3 text-amber-400" />
+                      <span>Cooldown ends: {new Date(item.unlocksAt).toLocaleDateString()}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center space-x-2">
+                    <button
+                      onClick={() => handleDismissBuy(item.id)}
+                      className="flex items-center space-x-1 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-400 border border-emerald-500/20 transition-all cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>Resisted! (+Save)</span>
+                    </button>
+                    <button
+                      onClick={() => handleApproveBuy(item.id)}
+                      className="flex items-center space-x-1 rounded-xl bg-white/5 hover:bg-white/10 px-3 py-1.5 text-xs font-semibold text-slate-300 border border-white/10 transition-all cursor-pointer"
+                    >
+                      <Unlock className="h-3.5 w-3.5" />
+                      <span>Unlock Purchase</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

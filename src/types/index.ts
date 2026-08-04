@@ -58,7 +58,7 @@ export interface ExerciseLog {
 }
 
 export interface Workout {
-  _id: string;
+  _id?: string;
   split: 'Push' | 'Pull' | 'Legs' | 'Upper' | 'Lower' | 'Full Body' | 'Cardio';
   name: string;
   durationMinutes: number;
@@ -69,6 +69,12 @@ export interface Workout {
   completedAt: string;
 }
 
+export interface WorkoutStateResponse {
+  currentVolumeTonnage: number;
+  setsCompleted: number;
+  recentWorkouts: Workout[];
+}
+
 export interface NutritionMacros {
   calories: number;
   proteinG: number;
@@ -77,16 +83,19 @@ export interface NutritionMacros {
 }
 
 export interface MealLog {
-  _id: string;
+  _id?: string;
   name: string;
-  mealType: 'Breakfast' | 'Lunch' | 'Dinner' | 'Post-Workout Anabolic' | 'Snack';
-  macros: NutritionMacros;
+  mealType?: 'Breakfast' | 'Lunch' | 'Dinner' | 'Post-Workout Anabolic' | 'Snack';
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatsG: number;
   micronutrients?: string[];
-  source: 'manual' | 'vision_ai' | 'adaptive_recipe';
+  source?: 'manual' | 'vision_ai' | 'adaptive_recipe';
   imageUrl?: string;
   visionConfidence?: number;
   anabolicWindowMet?: boolean;
-  consumedAt: string;
+  consumedAt?: string;
 }
 
 export interface DailyNutritionResponse {
@@ -121,13 +130,22 @@ export interface AdaptiveRecipeResponse {
 }
 
 export interface FinanceTransaction {
-  _id: string;
-  type: 'inflow' | 'outflow';
+  _id?: string;
+  type: 'inflow' | 'outflow' | 'expense' | 'income';
   amount: number;
-  category: 'trading_roi' | 'consulting' | 'salary' | 'hardware' | 'nutrition' | 'fitness' | 'learning' | 'general';
+  category: string;
   description: string;
   commandRaw?: string;
-  timestamp: string;
+  timestamp?: string;
+}
+
+export interface ImpulseVaultItem {
+  id: string;
+  name: string;
+  cost: number;
+  quarantinedAt: string;
+  unlocksAt: string;
+  status: 'quarantined' | 'approved' | 'dismissed';
 }
 
 export interface StrategicGoal {
@@ -139,6 +157,23 @@ export interface StrategicGoal {
   deadline?: string;
   roiJustification?: string;
   status: 'active' | 'acquired';
+}
+
+export interface FinancialCockpitResponse {
+  runwayMonths: number;
+  liquidRunway: number;
+  monthlyBurnRate: number;
+  impulseVault: ImpulseVaultItem[];
+  recentTransactions: FinanceTransaction[];
+}
+
+export interface FinancialRunwayResponse {
+  runwayMonths: number;
+  liquidSavings: number;
+  monthlyBurn: number;
+  savingsRate: number;
+  freedomProgressPercent: number;
+  transactions: FinanceTransaction[];
 }
 
 export interface FinanceOverview {
@@ -160,6 +195,23 @@ export interface CryptographicBadge {
   iconName: string;
   unlockedAt?: string;
   verificationHash: string;
+}
+
+export interface BiomarkerLog {
+  id?: string;
+  hrv: number;
+  sleepScore: number;
+  restingHeartRate: number;
+  timestamp: string;
+}
+
+export interface BiologicalStateResponse {
+  readinessScore: number;
+  state: string;
+  hrvBaseline: number;
+  restingHeartRate: number;
+  sleepEfficiency: number;
+  biologicalAgeDelta: number;
 }
 
 export interface BiomarkerTelemetry {

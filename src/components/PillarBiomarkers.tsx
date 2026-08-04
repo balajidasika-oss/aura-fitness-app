@@ -1,339 +1,224 @@
 import React, { useState } from 'react';
 import {
-  Sun,
-  Snowflake,
-  Sparkles,
-  Award,
-  ShieldCheck,
-  Copy,
-  Dna,
+  Activity,
+  Heart,
+  Moon,
+  Plus,
+  Sparkles
 } from 'lucide-react';
-import type { BiomarkerTelemetry, CryptographicBadge } from '../types';
+import type { BiomarkerLog, BiologicalStateResponse } from '../types';
 import { api } from '../services/api';
 import { sounds } from '../utils/audio';
 
 interface PillarBiomarkersProps {
-  biomarkers: BiomarkerTelemetry | null;
+  logs?: BiomarkerLog[];
+  bioState: BiologicalStateResponse | null;
   onRefresh: () => void;
   soundEnabled: boolean;
 }
 
 export const PillarBiomarkers: React.FC<PillarBiomarkersProps> = ({
-  biomarkers,
+  bioState,
   onRefresh,
   soundEnabled,
 }) => {
-  const [selectedBadge, setSelectedBadge] = useState<CryptographicBadge | null>(null);
-  const [copiedHash, setCopiedHash] = useState(false);
+  const [hrv, setHrv] = useState<number>(72);
+  const [sleepScore, setSleepScore] = useState<number>(88);
+  const [rhr, setRhr] = useState<number>(48);
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleProtocolAction = async (actionType: string, value: number, label: string) => {
+  const handleLogBiomarkers = async (e: React.FormEvent) => {
+    e.preventDefault();
     try {
-      await api.logBiomarkerAction(actionType, value);
+      setSubmitting(true);
+      await api.logBiomarkers({
+        hrv,
+        sleepScore,
+        restingHeartRate: rhr,
+        timestamp: new Date().toISOString(),
+      });
+
       if (soundEnabled) sounds.playCoinChime();
-      alert(`⚡ Protocol Executed: "${label}" logged. Biomarkers re-calibrated.`);
+      alert('🧬 Biomarker telemetry ingested. Recovery battery recalculated.');
       onRefresh();
     } catch (err) {
-      console.error(err);
+      console.error('Failed to log biomarker metrics:', err);
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  const bpi = biomarkers?.bpiOverall ?? 85;
-  const dopamine = biomarkers?.dopamineIndex ?? 82;
-  const testosterone = biomarkers?.testosteroneIndex ?? 88;
-  const cortisol = biomarkers?.cortisolIndex ?? 22;
-  const focus = biomarkers?.focusCapacityScore ?? 90;
-
-  const chronoAge = biomarkers?.chronologicalAge ?? 25.0;
-  const bioAge = biomarkers?.biologicalAge ?? 22.2;
-  const longevityDelta = biomarkers?.longevityDeltaYears ?? 2.8;
-  const projectedLifespan = biomarkers?.projectedLifespanYears ?? 88.5;
-
-  const badges = biomarkers?.badges ?? [];
+  const currentReadiness = bioState?.readinessScore ?? 86;
+  const stateLabel = bioState?.state ?? 'Optimal Sympathetic Recovery';
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-300">
-      {/* Header Banner */}
-      <div className="relative overflow-hidden rounded-2xl glass-panel-glow-cyan p-6 sm:p-8">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div className="space-y-8 animate-in fade-in duration-300 max-w-6xl mx-auto">
+      {/* Hero: Biological Readiness & Oura/WHOOP telemetry */}
+      <div className="glass-card-glow-rose rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
           <div>
-            <div className="flex items-center space-x-2">
-              <span className="rounded-md bg-purple-500/20 px-2.5 py-0.5 font-mono text-xs font-bold text-purple-300 border border-purple-500/40">
-                PILLAR V
+            <div className="inline-flex items-center space-x-2 rounded-full bg-rose-500/10 px-3 py-1 border border-rose-500/20 mb-2">
+              <Activity className="h-3.5 w-3.5 text-rose-400" />
+              <span className="text-xs font-semibold tracking-wide text-rose-300 uppercase">
+                AUTONOMIC READINESS & LONGEVITY
               </span>
-              <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white uppercase font-mono">
-                Self-Actualization Matrix & Biomarker Core
-              </h2>
             </div>
-            <p className="mt-1 text-sm text-slate-300 max-w-2xl">
-              Real-time endocrine synthesis, longevity vector calculations, and cryptographic proof-of-execution badges.
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+              Biomarker Telemetry Chamber
+            </h2>
+            <p className="text-sm text-slate-300 mt-1 max-w-xl">
+              Heart Rate Variability (HRV), sleep architecture stages, and biological age optimization.
             </p>
           </div>
 
-          {/* BPI Main Radial Card */}
-          <div className="flex items-center space-x-4 rounded-xl bg-purple-950/40 border border-purple-500/40 p-4 shrink-0 shadow-lg shadow-purple-500/10">
-            <div className="relative flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-tr from-purple-500 to-cyan-400 p-0.5">
-              <div className="flex h-full w-full items-center justify-center rounded-full bg-[#0c1222]">
-                <span className="text-xl font-black font-mono text-white">{bpi}</span>
+          {/* Readiness Gauge */}
+          <div className="bg-black/40 p-5 rounded-2xl border border-white/10 shrink-0 flex items-center space-x-6">
+            <div>
+              <div className="text-[10px] text-slate-400 uppercase font-semibold">Readiness Index</div>
+              <div className="text-4xl font-black text-rose-400 font-mono">
+                {currentReadiness} <span className="text-xs text-rose-300/80 font-normal">/ 100</span>
               </div>
             </div>
+            <div className="h-10 w-[1px] bg-white/10" />
             <div>
-              <div className="text-[10px] font-mono uppercase text-purple-300 font-bold">Biomarker Power Index</div>
-              <div className="text-xs text-slate-300 font-mono">Overall Telemetry Score</div>
+              <div className="text-[10px] text-slate-400 uppercase font-semibold">Autonomic State</div>
+              <div className="text-xs font-bold text-emerald-400 max-w-[140px] leading-tight">
+                {stateLabel}
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Longevity Vector Matrix */}
-      <div className="glass-panel rounded-2xl p-6 border border-white/10 space-y-6">
-        <div className="flex items-center justify-between border-b border-white/10 pb-4">
-          <div className="flex items-center space-x-2">
-            <Dna className="h-5 w-5 text-cyan-400" />
-            <h3 className="font-mono text-sm font-bold uppercase tracking-wider text-white">
-              The Longevity Vector & Epigenetic Telemetry
-            </h3>
-          </div>
-          <span className="rounded bg-emerald-500/20 px-2.5 py-0.5 font-mono text-xs font-bold text-emerald-300 border border-emerald-500/30">
-            Epigenetic Advantage Active
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-center font-mono">
-          <div className="rounded-xl bg-black/40 p-4 border border-white/5 space-y-1">
-            <div className="text-[10px] text-slate-400 uppercase">Chronological Age</div>
-            <div className="text-2xl font-black text-slate-300">{chronoAge} yrs</div>
-          </div>
-
-          <div className="rounded-xl bg-emerald-950/30 p-4 border border-emerald-500/30 space-y-1">
-            <div className="text-[10px] text-emerald-400 uppercase font-bold">Biological Age</div>
-            <div className="text-2xl font-black text-emerald-300">{bioAge} yrs</div>
-          </div>
-
-          <div className="rounded-xl bg-cyan-950/30 p-4 border border-cyan-500/30 space-y-1">
-            <div className="text-[10px] text-cyan-400 uppercase font-bold">Biological Advantage</div>
-            <div className="text-2xl font-black text-cyan-300">+{longevityDelta} yrs</div>
-          </div>
-
-          <div className="rounded-xl bg-purple-950/30 p-4 border border-purple-500/30 space-y-1">
-            <div className="text-[10px] text-purple-400 uppercase font-bold">Projected Lifespan</div>
-            <div className="text-2xl font-black text-purple-300">{projectedLifespan} yrs</div>
-          </div>
-        </div>
-      </div>
-
-      {/* 4-Pillar Endocrine Sub-Indices */}
+      {/* Biological Metrics Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Dopamine */}
-        <div className="glass-panel rounded-2xl p-5 border border-white/10 space-y-2">
-          <div className="flex justify-between text-xs font-mono">
-            <span className="text-slate-400">DOPAMINE DENSITY</span>
-            <span className="text-amber-400 font-bold">{dopamine}/100</span>
+        {/* HRV Card */}
+        <div className="glass-card rounded-2xl p-5 space-y-2">
+          <div className="flex justify-between items-center text-xs text-slate-400 font-semibold">
+            <span>HRV (RMSSD)</span>
+            <Activity className="h-4 w-4 text-emerald-400" />
           </div>
-          <div className="h-2 w-full rounded-full bg-white/10 overflow-hidden">
-            <div className="h-full bg-gradient-to-r from-amber-500 to-orange-500 rounded-full" style={{ width: `${dopamine}%` }} />
-          </div>
-          <p className="text-[10px] font-mono text-slate-400">Baseline reset via staking mechanics</p>
+          <div className="text-3xl font-black text-white font-mono">72 <span className="text-xs text-slate-400 font-normal">ms</span></div>
+          <div className="text-[11px] text-emerald-400 font-medium">↑ +8ms vs 30-day baseline</div>
         </div>
 
-        {/* Testosterone */}
-        <div className="glass-panel rounded-2xl p-5 border border-white/10 space-y-2">
-          <div className="flex justify-between text-xs font-mono">
-            <span className="text-slate-400">TESTOSTERONE INDEX</span>
-            <span className="text-cyan-400 font-bold">{testosterone}/100</span>
+        {/* Resting Heart Rate */}
+        <div className="glass-card rounded-2xl p-5 space-y-2">
+          <div className="flex justify-between items-center text-xs text-slate-400 font-semibold">
+            <span>RESTING HR</span>
+            <Heart className="h-4 w-4 text-rose-400" />
           </div>
-          <div className="h-2 w-full rounded-full bg-white/10 overflow-hidden">
-            <div className="h-full bg-gradient-to-r from-cyan-500 to-indigo-500 rounded-full" style={{ width: `${testosterone}%` }} />
-          </div>
-          <p className="text-[10px] font-mono text-slate-400">Fueled by PPL tonnage & micronutrients</p>
+          <div className="text-3xl font-black text-white font-mono">48 <span className="text-xs text-slate-400 font-normal">bpm</span></div>
+          <div className="text-[11px] text-emerald-400 font-medium">Athletic bradycardia zone</div>
         </div>
 
-        {/* Cortisol */}
-        <div className="glass-panel rounded-2xl p-5 border border-white/10 space-y-2">
-          <div className="flex justify-between text-xs font-mono">
-            <span className="text-slate-400">CORTISOL (STRESS)</span>
-            <span className="text-emerald-400 font-bold">{cortisol}/100 (Optimal)</span>
+        {/* Sleep Efficiency */}
+        <div className="glass-card rounded-2xl p-5 space-y-2">
+          <div className="flex justify-between items-center text-xs text-slate-400 font-semibold">
+            <span>SLEEP STAGES</span>
+            <Moon className="h-4 w-4 text-indigo-400" />
           </div>
-          <div className="h-2 w-full rounded-full bg-white/10 overflow-hidden">
-            <div className="h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full" style={{ width: `${100 - cortisol}%` }} />
-          </div>
-          <p className="text-[10px] font-mono text-slate-400">Suppressed by cold plunge & sunlight</p>
+          <div className="text-3xl font-black text-white font-mono">88 <span className="text-xs text-slate-400 font-normal">%</span></div>
+          <div className="text-[11px] text-indigo-300 font-medium">1h 45m Deep • 2h 10m REM</div>
         </div>
 
-        {/* Focus */}
-        <div className="glass-panel rounded-2xl p-5 border border-white/10 space-y-2">
-          <div className="flex justify-between text-xs font-mono">
-            <span className="text-slate-400">FOCUS CAPACITY</span>
-            <span className="text-purple-400 font-bold">{focus}/100</span>
+        {/* Longevity Index */}
+        <div className="glass-card rounded-2xl p-5 space-y-2">
+          <div className="flex justify-between items-center text-xs text-slate-400 font-semibold">
+            <span>BIOLOGICAL AGE</span>
+            <Sparkles className="h-4 w-4 text-amber-400" />
           </div>
-          <div className="h-2 w-full rounded-full bg-white/10 overflow-hidden">
-            <div className="h-full bg-gradient-to-r from-purple-500 to-pink-500 rounded-full" style={{ width: `${focus}%` }} />
-          </div>
-          <p className="text-[10px] font-mono text-slate-400">Unbroken flow state execution</p>
+          <div className="text-3xl font-black text-amber-400 font-mono">-4.6 <span className="text-xs text-amber-300/80 font-normal">yrs</span></div>
+          <div className="text-[11px] text-amber-300 font-medium">Pace of Aging: 0.78x</div>
         </div>
       </div>
 
-      {/* Daily Stoic Protocol Quick Action Triggers */}
-      <div className="glass-panel rounded-2xl p-6 border border-white/10 space-y-4">
-        <h3 className="font-mono text-sm font-bold uppercase tracking-wider text-white">
-          Daily Stoic Protocol Calibration Triggers
+      {/* Sleep Architecture Graph / Stages Bar */}
+      <div className="glass-card rounded-3xl p-6 sm:p-8 space-y-4">
+        <h3 className="text-base font-bold text-white flex items-center space-x-2">
+          <Moon className="h-5 w-5 text-indigo-400" />
+          <span>Last Night Sleep Architecture Breakdown (7h 45m Total)</span>
         </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <button
-            onClick={() => handleProtocolAction('sunlight', 20, 'Direct Morning Sunlight')}
-            className="flex items-center space-x-3 rounded-xl border border-amber-500/30 bg-amber-950/20 hover:bg-amber-950/40 p-4 transition-all cursor-pointer text-left"
-          >
-            <Sun className="h-6 w-6 text-amber-400 shrink-0" />
-            <div>
-              <div className="font-mono text-xs font-bold text-white">+20m Morning Sunlight</div>
-              <div className="font-mono text-[10px] text-amber-300/80">+Testosterone, -Cortisol</div>
-            </div>
-          </button>
 
-          <button
-            onClick={() => handleProtocolAction('deep_work', 45, 'Zen Monk Flow Session')}
-            className="flex items-center space-x-3 rounded-xl border border-cyan-500/30 bg-cyan-950/20 hover:bg-cyan-950/40 p-4 transition-all cursor-pointer text-left"
-          >
-            <Sparkles className="h-6 w-6 text-cyan-400 shrink-0" />
-            <div>
-              <div className="font-mono text-xs font-bold text-white">+45m Monk Deep Work</div>
-              <div className="font-mono text-[10px] text-cyan-300/80">+Focus Capacity Score</div>
-            </div>
-          </button>
-
-          <button
-            onClick={() => handleProtocolAction('meditation_or_plunge', 5, 'Ice Plunge & Breathwork')}
-            className="flex items-center space-x-3 rounded-xl border border-purple-500/30 bg-purple-950/20 hover:bg-purple-950/40 p-4 transition-all cursor-pointer text-left"
-          >
-            <Snowflake className="h-6 w-6 text-purple-400 shrink-0" />
-            <div>
-              <div className="font-mono text-xs font-bold text-white">+3m Ice Plunge / Plunge</div>
-              <div className="font-mono text-[10px] text-purple-300/80">+Dopamine, -Cortisol</div>
-            </div>
-          </button>
+        {/* Multi-Stage Visual Bar */}
+        <div className="h-4 w-full rounded-full bg-white/10 flex overflow-hidden">
+          <div className="h-full bg-indigo-700 transition-all" style={{ width: '22%' }} title="Deep Sleep 22%" />
+          <div className="h-full bg-indigo-400 transition-all" style={{ width: '28%' }} title="REM Sleep 28%" />
+          <div className="h-full bg-indigo-300/60 transition-all" style={{ width: '45%' }} title="Light Sleep 45%" />
+          <div className="h-full bg-rose-500/80 transition-all" style={{ width: '5%' }} title="Awake 5%" />
         </div>
-      </div>
 
-      {/* Cryptographic Badges Showcase */}
-      <div className="glass-panel rounded-2xl p-6 border border-white/10 space-y-6">
-        <div className="flex items-center justify-between border-b border-white/10 pb-4">
-          <div className="flex items-center space-x-2">
-            <Award className="h-5 w-5 text-purple-400" />
-            <h3 className="font-mono text-sm font-bold uppercase tracking-wider text-white">
-              Cryptographic Proof-of-Execution Badges
-            </h3>
+        <div className="flex flex-wrap gap-4 text-xs font-mono pt-1 text-slate-300">
+          <div className="flex items-center space-x-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-indigo-700" />
+            <span>Deep Slow-Wave (1h 45m / 22%)</span>
           </div>
-          <span className="text-xs font-mono text-slate-400">
-            Immutable SHA-256 telemetry proof
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {badges.map((badge) => {
-            const isUnlocked = !!badge.unlockedAt;
-            return (
-              <div
-                key={badge.id}
-                onClick={() => setSelectedBadge(badge)}
-                className={`relative rounded-2xl border p-5 transition-all cursor-pointer space-y-3 ${
-                  isUnlocked
-                    ? badge.tier === 'obsidian'
-                      ? 'border-purple-500/50 bg-purple-950/20 hover:border-purple-400 shadow-lg shadow-purple-500/10'
-                      : badge.tier === 'diamond'
-                      ? 'border-cyan-500/50 bg-cyan-950/20 hover:border-cyan-400 shadow-lg shadow-cyan-500/10'
-                      : 'border-amber-500/50 bg-amber-950/20 hover:border-amber-400 shadow-lg shadow-amber-500/10'
-                    : 'border-white/5 bg-black/40 opacity-50'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span
-                    className={`rounded px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${
-                      badge.tier === 'obsidian'
-                        ? 'bg-purple-500/20 text-purple-300 border border-purple-500/40'
-                        : badge.tier === 'diamond'
-                        ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
-                        : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                    }`}
-                  >
-                    {badge.tier} Tier
-                  </span>
-
-                  {isUnlocked && (
-                    <span className="flex items-center space-x-1 text-[10px] font-mono text-emerald-400 font-bold">
-                      <ShieldCheck className="h-3 w-3" />
-                      <span>Verified</span>
-                    </span>
-                  )}
-                </div>
-
-                <div>
-                  <h4 className="font-mono text-sm font-black text-white">{badge.name}</h4>
-                  <p className="text-xs text-slate-300 mt-1 font-mono leading-relaxed">
-                    {badge.description}
-                  </p>
-                </div>
-
-                <div className="pt-2 border-t border-white/5 flex items-center justify-between text-[10px] font-mono text-slate-400">
-                  <span className="truncate max-w-[150px]">{badge.verificationHash}</span>
-                  <span className="text-cyan-400">View Proof →</span>
-                </div>
-              </div>
-            );
-          })}
+          <div className="flex items-center space-x-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-indigo-400" />
+            <span>REM Cognitive (2h 10m / 28%)</span>
+          </div>
+          <div className="flex items-center space-x-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-indigo-300/60" />
+            <span>Light Sleep (3h 30m / 45%)</span>
+          </div>
+          <div className="flex items-center space-x-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-rose-500/80" />
+            <span>Awake (20m / 5%)</span>
+          </div>
         </div>
       </div>
 
-      {/* Badge Proof Modal */}
-      {selectedBadge && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-          <div className="w-full max-w-md rounded-2xl border border-purple-500/40 bg-[#0c1222] p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <h3 className="font-mono text-sm font-bold uppercase text-white">
-                Cryptographic Badge Telemetry
-              </h3>
-              <button onClick={() => setSelectedBadge(null)} className="text-slate-400 hover:text-white cursor-pointer">
-                ✕
+      {/* Manual Ingestion Form */}
+      <div className="glass-card rounded-3xl p-6 sm:p-8 space-y-6">
+        <h3 className="text-base font-bold text-white flex items-center space-x-2">
+          <Plus className="h-5 w-5 text-rose-400" />
+          <span>Ingest Daily Biomarker Log</span>
+        </h3>
+
+        <form onSubmit={handleLogBiomarkers} className="grid grid-cols-1 sm:grid-cols-12 gap-4">
+          <div className="sm:col-span-4">
+            <label className="block text-xs font-semibold text-slate-300 mb-1.5">HRV (ms)</label>
+            <input
+              type="number"
+              value={hrv}
+              onChange={(e) => setHrv(Number(e.target.value))}
+              className="w-full rounded-xl bg-black/40 border border-white/10 px-4 py-2.5 text-sm font-mono text-emerald-400 focus:border-rose-400 focus:outline-none"
+              required
+            />
+          </div>
+
+          <div className="sm:col-span-4">
+            <label className="block text-xs font-semibold text-slate-300 mb-1.5">Sleep Score (1-100)</label>
+            <input
+              type="number"
+              value={sleepScore}
+              onChange={(e) => setSleepScore(Number(e.target.value))}
+              className="w-full rounded-xl bg-black/40 border border-white/10 px-4 py-2.5 text-sm font-mono text-indigo-400 focus:border-rose-400 focus:outline-none"
+              required
+            />
+          </div>
+
+          <div className="sm:col-span-4">
+            <label className="block text-xs font-semibold text-slate-300 mb-1.5">Resting HR (bpm)</label>
+            <div className="flex space-x-2">
+              <input
+                type="number"
+                value={rhr}
+                onChange={(e) => setRhr(Number(e.target.value))}
+                className="w-full rounded-xl bg-black/40 border border-white/10 px-4 py-2.5 text-sm font-mono text-rose-400 focus:border-rose-400 focus:outline-none"
+                required
+              />
+              <button
+                type="submit"
+                disabled={submitting}
+                className="rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 px-5 py-2.5 text-xs font-black uppercase text-white shadow-md hover:from-rose-400 hover:to-pink-500 transition-all cursor-pointer shrink-0 disabled:opacity-50"
+              >
+                {submitting ? 'Syncing...' : 'Sync'}
               </button>
             </div>
-
-            <div className="space-y-3 font-mono text-xs">
-              <div>
-                <div className="text-slate-400">Badge Title</div>
-                <div className="font-bold text-white text-base">{selectedBadge.name}</div>
-              </div>
-
-              <div>
-                <div className="text-slate-400">Tier & Category</div>
-                <div className="text-purple-300 uppercase">{selectedBadge.tier} • {selectedBadge.category}</div>
-              </div>
-
-              <div>
-                <div className="text-slate-400">Verification Hash (SHA-256 Proof)</div>
-                <div className="flex items-center space-x-2 rounded-lg bg-black/60 p-2.5 text-cyan-300 border border-white/10 break-all text-[11px]">
-                  <span>{selectedBadge.verificationHash}</span>
-                  <button
-                    onClick={() => {
-                      navigator.clipboard.writeText(selectedBadge.verificationHash);
-                      setCopiedHash(true);
-                      setTimeout(() => setCopiedHash(false), 2000);
-                    }}
-                    className="p-1 text-slate-400 hover:text-white cursor-pointer"
-                  >
-                    <Copy className="h-4 w-4" />
-                  </button>
-                </div>
-                {copiedHash && <span className="text-[10px] text-emerald-400">Hash copied to clipboard!</span>}
-              </div>
-            </div>
-
-            <button
-              onClick={() => setSelectedBadge(null)}
-              className="w-full rounded-xl bg-purple-600/30 hover:bg-purple-600/50 border border-purple-500/40 py-2.5 font-mono text-xs font-bold text-white uppercase cursor-pointer"
-            >
-              Close Verification
-            </button>
           </div>
-        </div>
-      )}
+        </form>
+      </div>
     </div>
   );
 };
