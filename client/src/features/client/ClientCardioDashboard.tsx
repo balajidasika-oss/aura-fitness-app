@@ -25,6 +25,10 @@ export const ClientCardioDashboard: React.FC<ClientCardioDashboardProps> = ({ cl
   const calculatedCalories = Math.round(
     cardioType === 'stairmaster'
       ? stairmasterFloors * 3.5 + cardioDurationMins * 8
+      : cardioType === ('cycling' as any)
+      ? cardioDistanceKm * 40
+      : cardioType === ('walking' as any)
+      ? cardioDistanceKm * 50
       : cardioDistanceKm * 65 * (1 + inclinePercentage * 0.08)
   );
 
@@ -154,7 +158,7 @@ export const ClientCardioDashboard: React.FC<ClientCardioDashboardProps> = ({ cl
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 bg-[var(--bg-surface-1)] p-1.5 rounded-2xl border border-[var(--border-subtle)]">
+        <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 bg-[var(--bg-surface-1)] p-1.5 rounded-2xl border border-[var(--border-subtle)]">
           <button
             type="button"
             onClick={() => {
@@ -198,6 +202,36 @@ export const ClientCardioDashboard: React.FC<ClientCardioDashboardProps> = ({ cl
             }`}
           >
             <span>🏃 Run</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              soundFx.playTapSound();
+              setCardioType('cycling' as any);
+              setInclinePercentage(0);
+            }}
+            className={`py-2.5 rounded-xl text-xs font-bold transition-all duration-300 flex items-center justify-center space-x-1 ${
+              cardioType === ('cycling' as any)
+                ? 'bg-[var(--bg-surface-2)] text-[var(--text-primary)] shadow-md'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <span>🚴 Bike</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              soundFx.playTapSound();
+              setCardioType('walking' as any);
+              setInclinePercentage(0);
+            }}
+            className={`py-2.5 rounded-xl text-xs font-bold transition-all duration-300 flex items-center justify-center space-x-1 ${
+              cardioType === ('walking' as any)
+                ? 'bg-[var(--bg-surface-2)] text-[var(--text-primary)] shadow-md'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <span>🚶 Walk</span>
           </button>
         </div>
 
@@ -267,7 +301,7 @@ export const ClientCardioDashboard: React.FC<ClientCardioDashboardProps> = ({ cl
             </div>
           )}
 
-          {cardioType === 'running' && (
+          {(cardioType === 'running' || cardioType === ('cycling' as any) || cardioType === ('walking' as any)) && (
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="text-[10px] font-bold text-[var(--text-secondary)] block mb-1.5 uppercase tracking-wider">Distance (km)</label>

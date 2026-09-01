@@ -94,10 +94,10 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 onClick={handleCopyCoachCode}
                 title="Copy Coach Invite Code to share with athletes"
-                className="hidden sm:flex items-center gap-1.5 btn-ghost rounded-2xl px-3 py-2 text-xs transition active:scale-95 animate-scale-in"
+                className="flex items-center gap-1.5 btn-ghost rounded-2xl px-3 py-2 text-xs transition active:scale-95 animate-scale-in"
               >
                 <Award className="w-3.5 h-3.5" />
-                <span>{currentUser.coachCode}</span>
+                <span className="hidden sm:block">{currentUser.coachCode}</span>
                 {copiedCode ? <Check className="w-3 h-3 text-[var(--text-primary)]" /> : <Copy className="w-3 h-3 text-[var(--text-secondary)]" />}
               </button>
             )}
@@ -177,9 +177,22 @@ export const Header: React.FC<HeaderProps> = ({
                   onOpenLegal();
                 }}
                 title="Legal & Safety Policy"
-                className="hidden md:flex items-center justify-center w-10 h-10 p-2 rounded-2xl btn-ghost border border-[var(--border-subtle)] active:scale-95 transition-all duration-300"
+                className="flex items-center justify-center w-10 h-10 p-2 rounded-2xl btn-ghost border border-[var(--border-subtle)] active:scale-95 transition-all duration-300"
               >
                 <Shield className="w-4 h-4" />
+              </button>
+            )}
+
+            {onOpenPrivacy && (
+              <button
+                onClick={() => {
+                  soundFx.playTapSound();
+                  onOpenPrivacy();
+                }}
+                title="Privacy Policy"
+                className="flex items-center justify-center w-10 h-10 p-2 rounded-2xl btn-ghost border border-[var(--border-subtle)] active:scale-95 transition-all duration-300"
+              >
+                <Lock className="w-4 h-4" />
               </button>
             )}
 

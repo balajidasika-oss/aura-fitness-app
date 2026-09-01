@@ -278,6 +278,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess, onLoginSucces
                 <input
                   type={showPassword ? 'text' : 'password'}
                   required
+                  minLength={6}
                   placeholder="Enter your password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -476,6 +477,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess, onLoginSucces
                 <input
                   type={showPassword ? 'text' : 'password'}
                   required
+                  minLength={6}
                   placeholder="Create a strong password (6+ chars)"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}

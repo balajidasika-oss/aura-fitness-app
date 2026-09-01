@@ -106,6 +106,32 @@ export const ClientDashboardLayout: React.FC<ClientDashboardLayoutProps> = ({ cl
               </p>
             </div>
             
+            {/* Weekly Summary */}
+            <div className="max-w-6xl mx-auto px-4 mb-6">
+              <div className="glass-card-interactive p-6 rounded-[2rem] border border-[var(--border-subtle)] flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 flex items-center justify-center text-emerald-400">
+                    <Flame className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-bold text-[var(--text-primary)]">Weekly Summary</h3>
+                    <p className="text-sm text-[var(--text-secondary)]">Your progress this week</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-6">
+                  <div className="text-center">
+                    <p className="text-2xl font-black text-[var(--text-primary)]">3</p>
+                    <p className="text-xs font-medium text-[var(--text-secondary)] uppercase tracking-wider">Days Logged</p>
+                  </div>
+                  <div className="w-px h-10 bg-[var(--border-subtle)]" />
+                  <div className="text-center">
+                    <p className="text-2xl font-black text-[var(--text-primary)]">450</p>
+                    <p className="text-xs font-medium text-[var(--text-secondary)] uppercase tracking-wider">Kcal Burned</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 p-4 w-full max-w-6xl mx-auto">
               
               {/* Weight Training */}
