@@ -88,7 +88,7 @@ export const YogaStudio: React.FC<YogaStudioProps> = ({ onCompleteSession }) => 
 
   return (
     <div className="w-full max-w-4xl mx-auto pb-24 md:pb-8 animate-fade-in-up">
-      <div className="glass-panel-elevated rounded-2xl overflow-hidden relative shadow-2xl border-[var(--border-subtle)] min-h-[calc(100vh-140px)]">
+      <div className="glass-card-elevated rounded-2xl overflow-hidden relative shadow-2xl border-[var(--border-subtle)] min-h-[calc(100vh-140px)]">
       {/* Background Mesh */}
       <div className="absolute inset-0 bg-white/20 opacity-30 pointer-events-none transition-opacity group-hover:opacity-50" />
       {aiCoachAsana && (
@@ -101,7 +101,7 @@ export const YogaStudio: React.FC<YogaStudioProps> = ({ onCompleteSession }) => 
               onCompleteSession({
                 type: 'mobility',
                 title: `Yoga Asana: ${asana.name}`,
-                duration: parseInt(asana.duration) || 2
+                duration: Math.ceil(parseInt(asana.duration) / 60) || 2
               });
             }
           }}
@@ -111,7 +111,7 @@ export const YogaStudio: React.FC<YogaStudioProps> = ({ onCompleteSession }) => 
       {/* Studio Header */}
       <div className="relative z-10 bg-gradient-to-r from-indigo-500/20 to-purple-500/20 p-5 border-b border-[var(--border-subtle)]">
         <h2 className="text-xl font-bold tracking-tight flex items-center gap-2 bg-gradient-to-r from-indigo-300 to-purple-300 bg-clip-text text-transparent">
-          <Sparkles className="w-5 h-5 text-[var(--text-primary)] drop-" />
+          <Sparkles className="w-5 h-5 text-[var(--text-primary)]" />
           Mind & Body Studio
         </h2>
         <p className="text-xs text-[var(--text-primary)]/80 mt-1 font-medium tracking-wide">Holistic wellness, yoga, meditation, and dance.</p>
@@ -122,7 +122,7 @@ export const YogaStudio: React.FC<YogaStudioProps> = ({ onCompleteSession }) => 
         <button
           onClick={() => { soundFx.playTapSound(); setActiveTab('yoga'); }}
           className={`flex-1 py-2.5 rounded-2xl text-[11px] font-bold tracking-tight transition-all duration-300 flex items-center justify-center gap-1.5 ${
-            activeTab === 'yoga' ? 'bg-[var(--bg-surface-1)] text-[var(--text-primary)] border-[var(--border-subtle)]' : 'text-[var(--text-secondary)] hover:surface-card'
+            activeTab === 'yoga' ? 'bg-[var(--bg-surface-1)] text-[var(--text-primary)] border-[var(--border-subtle)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-1)]'
           }`}
         >
           <Activity className="w-3.5 h-3.5" /> Yoga Asanas
@@ -130,7 +130,7 @@ export const YogaStudio: React.FC<YogaStudioProps> = ({ onCompleteSession }) => 
         <button
           onClick={() => { soundFx.playTapSound(); setActiveTab('meditation'); }}
           className={`flex-1 py-2.5 rounded-2xl text-[11px] font-bold tracking-tight transition-all duration-300 flex items-center justify-center gap-1.5 ${
-            activeTab === 'meditation' ? 'bg-[var(--bg-surface-1)] text-[var(--text-primary)] border-[var(--border-subtle)]' : 'text-[var(--text-secondary)] hover:surface-card'
+            activeTab === 'meditation' ? 'bg-[var(--bg-surface-1)] text-[var(--text-primary)] border-[var(--border-subtle)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-1)]'
           }`}
         >
           <Clock className="w-3.5 h-3.5" /> Meditation
@@ -138,7 +138,7 @@ export const YogaStudio: React.FC<YogaStudioProps> = ({ onCompleteSession }) => 
         <button
           onClick={() => { soundFx.playTapSound(); setActiveTab('zumba'); }}
           className={`flex-1 py-2.5 rounded-2xl text-[11px] font-bold tracking-tight transition-all duration-300 flex items-center justify-center gap-1.5 ${
-            activeTab === 'zumba' ? 'bg-pink-500/30 text-pink-300 border border-pink-500/40' : 'text-[var(--text-secondary)] hover:surface-card'
+            activeTab === 'zumba' ? 'bg-pink-500/30 text-pink-300 border border-pink-500/40' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-1)]'
           }`}
         >
           <Heart className="w-3.5 h-3.5" /> Zumba Class
@@ -158,7 +158,7 @@ export const YogaStudio: React.FC<YogaStudioProps> = ({ onCompleteSession }) => 
                 <div key={idx} className="glass-panel rounded-2xl overflow-hidden group hover:border-[var(--border-subtle)] hover:-translate-y-1 transition-all duration-300">
                   <div className="h-36 surface-card relative overflow-hidden">
                     <img src={asana.image} alt={asana.name} className="w-full h-full object-cover opacity-60 group-hover:opacity-100 group-hover:scale-105 transition-all duration-700" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-white/90 via-white/30 to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg-glass)] via-transparent to-transparent" />
                     <div className="absolute bottom-3 left-3 flex items-center gap-2">
                       <div className="text-[10px] font-bold tracking-tight bg-[var(--bg-surface-1)] text-[var(--text-primary)] px-2 py-0.5 rounded">
                         {asana.duration}
@@ -260,7 +260,7 @@ export const YogaStudio: React.FC<YogaStudioProps> = ({ onCompleteSession }) => 
         )}
         {/* PREMIUM VIDEO OVERLAY */}
         {selectedZumbaVideo && createPortal(
-          <div className="fixed inset-0 z-[9999] bg-white/60 backdrop-blur-xl flex flex-col items-center justify-center p-4 sm:p-6 animate-in fade-in zoom-in-95 duration-500 overflow-y-auto">
+          <div className="fixed inset-0 z-[9999] bg-[var(--bg-glass)] backdrop-blur-xl flex flex-col items-center justify-center p-4 sm:p-6 animate-in fade-in zoom-in-95 duration-500 overflow-y-auto">
             <div className="w-full max-w-2xl flex flex-col gap-4 mt-16 sm:mt-0">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 z-10 w-full">
                 <div className="surface-card px-4 py-3 rounded-2xl border-[var(--border-subtle)] w-full sm:w-auto">

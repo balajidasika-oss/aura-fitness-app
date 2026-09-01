@@ -3,24 +3,12 @@ import { IClientUser } from '../../types';
 import { ClientDailyLogger } from './ClientDailyLogger';
 import { YogaStudio } from './YogaStudio';
 import { AthleteProfile } from './AthleteProfile';
+import { ClientLogHistory } from './ClientLogHistory';
 import { ArrowLeft, Dumbbell, Flame, Apple, Sparkles, BrainCircuit, Trophy, ChevronRight } from 'lucide-react';
 import { soundFx } from '../../utils/audio';
 
-const ClientCardioDashboard = () => (
-  <div className="p-8 text-center glass-card rounded-3xl border border-[var(--border-subtle)] max-w-2xl mx-auto mt-12 animate-fade-in-up">
-    <Flame className="w-16 h-16 text-rose-400 mx-auto mb-4" />
-    <h2 className="text-2xl font-bold text-[var(--text-primary)]">Cardio & Movement</h2>
-    <p className="text-[var(--text-secondary)] mt-2">Activity tracking and conditioning routines coming soon.</p>
-  </div>
-);
-
-const ClientNutritionDashboard = () => (
-  <div className="p-8 text-center glass-card rounded-3xl border border-[var(--border-subtle)] max-w-2xl mx-auto mt-12 animate-fade-in-up">
-    <Apple className="w-16 h-16 text-emerald-400 mx-auto mb-4" />
-    <h2 className="text-2xl font-bold text-[var(--text-primary)]">Nutrition & Macros</h2>
-    <p className="text-[var(--text-secondary)] mt-2">Meal planning and macro tracking coming soon.</p>
-  </div>
-);
+import { ClientCardioDashboard } from './ClientCardioDashboard';
+import { ClientNutritionDashboard } from './ClientNutritionDashboard';
 
 interface ClientDashboardLayoutProps {
   client: IClientUser;
@@ -70,8 +58,8 @@ export const ClientDashboardLayout: React.FC<ClientDashboardLayoutProps> = ({ cl
     <div className="w-full flex flex-col animate-fade-in-up min-h-screen pb-safe">
       {/* Top Navigation when not in Hub */}
       {activeTab !== 'hub' && (
-        <div className="sticky top-0 z-50 w-full bg-[var(--bg-surface-0)]/90 backdrop-blur-2xl border-b border-[var(--border-subtle)] px-2 py-3 md:px-4 md:py-4 shadow-sm pt-safe">
-          <div className="flex items-center gap-2 md:gap-3 overflow-x-auto snap-x hide-scrollbar pb-1 max-w-6xl mx-auto">
+        <div className="sticky top-0 z-50 w-full bg-[var(--bg-glass)] backdrop-blur-2xl border-b border-[var(--border-subtle)] px-2 py-3 md:px-4 md:py-4 shadow-sm pt-safe">
+          <div className="flex items-center gap-2 md:gap-3 overflow-x-auto snap-x no-scrollbar pb-1 max-w-6xl mx-auto">
             <button
               onClick={() => handleTabChange('hub')}
               className="flex-shrink-0 snap-start flex items-center justify-center w-12 h-12 md:w-14 md:h-14 rounded-2xl bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-1)] transition-colors"
@@ -96,7 +84,7 @@ export const ClientDashboardLayout: React.FC<ClientDashboardLayoutProps> = ({ cl
                 <div className="absolute inset-0 bg-gradient-to-r from-black/80 to-black/20" />
                 <div className="relative z-10 flex items-center gap-2">
                   <portal.icon className={`w-4 h-4 md:w-5 md:h-5 ${portal.color}`} />
-                  <span className="text-[10px] md:text-xs font-bold text-white tracking-wide truncate">{portal.label}</span>
+                  <span className="text-[10px] md:text-xs font-bold text-[var(--text-primary)] tracking-wide truncate">{portal.label}</span>
                 </div>
               </button>
             ))}
@@ -105,7 +93,7 @@ export const ClientDashboardLayout: React.FC<ClientDashboardLayoutProps> = ({ cl
       )}
 
       {/* Content Area */}
-      <div className="flex-1 w-full pb-24 md:pb-8 relative">
+      <div className="flex-1 w-full pb-8 relative">
         {activeTab === 'hub' && (
           <div className="animate-scale-in">
             {/* Header for Hub */}
@@ -134,8 +122,8 @@ export const ClientDashboardLayout: React.FC<ClientDashboardLayoutProps> = ({ cl
                   <Dumbbell className="w-5 h-5 md:w-8 md:h-8 text-indigo-400" />
                 </div>
                 <div className="relative z-10 pr-12 md:pr-0">
-                  <h3 className="text-2xl md:text-3xl font-black text-white mb-1.5 md:mb-2 tracking-tight">Weight Training</h3>
-                  <p className="text-white/80 font-medium text-xs md:text-lg max-w-sm line-clamp-2 md:line-clamp-none">Track heavy lifts, progressive overload, and build serious muscle mass.</p>
+                  <h3 className="text-2xl md:text-3xl font-black text-[var(--text-primary)] mb-1.5 md:mb-2 tracking-tight">Weight Training</h3>
+                  <p className="text-[var(--text-primary)]/80 font-medium text-xs md:text-lg max-w-sm line-clamp-2 md:line-clamp-none">Track heavy lifts, progressive overload, and build serious muscle mass.</p>
                 </div>
               </button>
 
@@ -153,8 +141,8 @@ export const ClientDashboardLayout: React.FC<ClientDashboardLayoutProps> = ({ cl
                   <Flame className="w-5 h-5 md:w-8 md:h-8 text-rose-400" />
                 </div>
                 <div className="relative z-10 pr-12 md:pr-0">
-                  <h3 className="text-xl md:text-2xl font-bold text-white mb-1.5 md:mb-2 tracking-tight">Cardio & Movement</h3>
-                  <p className="text-white/80 font-medium text-xs md:text-base line-clamp-2 md:line-clamp-none">Heart rate, conditioning, and endurance work.</p>
+                  <h3 className="text-xl md:text-2xl font-bold text-[var(--text-primary)] mb-1.5 md:mb-2 tracking-tight">Cardio & Movement</h3>
+                  <p className="text-[var(--text-primary)]/80 font-medium text-xs md:text-base line-clamp-2 md:line-clamp-none">Heart rate, conditioning, and endurance work.</p>
                 </div>
               </button>
 
@@ -172,8 +160,8 @@ export const ClientDashboardLayout: React.FC<ClientDashboardLayoutProps> = ({ cl
                   <Apple className="w-5 h-5 md:w-8 md:h-8 text-emerald-400" />
                 </div>
                 <div className="relative z-10 pr-12 md:pr-0">
-                  <h3 className="text-xl md:text-2xl font-bold text-white mb-1.5 md:mb-2 tracking-tight">Nutrition & Macros</h3>
-                  <p className="text-white/80 font-medium text-xs md:text-base line-clamp-2 md:line-clamp-none">Fuel your body. Track calories, protein, and daily habits.</p>
+                  <h3 className="text-xl md:text-2xl font-bold text-[var(--text-primary)] mb-1.5 md:mb-2 tracking-tight">Nutrition & Macros</h3>
+                  <p className="text-[var(--text-primary)]/80 font-medium text-xs md:text-base line-clamp-2 md:line-clamp-none">Fuel your body. Track calories, protein, and daily habits.</p>
                 </div>
               </button>
 
@@ -199,10 +187,10 @@ export const ClientDashboardLayout: React.FC<ClientDashboardLayoutProps> = ({ cl
                 
                 <div className="relative z-10 pr-12 md:pr-0">
                   <div className="flex flex-col sm:flex-row sm:items-center gap-2 md:gap-3 mb-1.5 md:mb-2 items-start">
-                    <h3 className="text-2xl md:text-3xl font-black text-white tracking-tight">Yoga Studio</h3>
+                    <h3 className="text-2xl md:text-3xl font-black text-[var(--text-primary)] tracking-tight">Yoga Studio</h3>
                     <span className="px-2.5 py-0.5 md:px-3 md:py-1 bg-violet-500/20 text-violet-300 rounded-full text-[10px] md:text-xs font-bold uppercase tracking-wider border border-violet-500/30 whitespace-nowrap">AI Coach</span>
                   </div>
-                  <p className="text-white/80 font-medium text-xs md:text-lg max-w-sm line-clamp-2 md:line-clamp-none">Real-time pose correction and guided flows powered by advanced computer vision.</p>
+                  <p className="text-[var(--text-primary)]/80 font-medium text-xs md:text-lg max-w-sm line-clamp-2 md:line-clamp-none">Real-time pose correction and guided flows powered by advanced computer vision.</p>
                 </div>
               </button>
 
@@ -221,8 +209,8 @@ export const ClientDashboardLayout: React.FC<ClientDashboardLayoutProps> = ({ cl
                 </div>
                 <div className="relative z-10 flex items-center justify-between">
                   <div className="pr-12 md:pr-32">
-                    <h3 className="text-2xl md:text-3xl font-black text-white mb-1.5 md:mb-2 tracking-tight">Athlete Profile</h3>
-                    <p className="text-white/80 font-medium text-xs md:text-lg max-w-2xl line-clamp-2 md:line-clamp-none">View past performance, analyze trends, and manage your personal details.</p>
+                    <h3 className="text-2xl md:text-3xl font-black text-[var(--text-primary)] mb-1.5 md:mb-2 tracking-tight">Athlete Profile</h3>
+                    <p className="text-[var(--text-primary)]/80 font-medium text-xs md:text-lg max-w-2xl line-clamp-2 md:line-clamp-none">View past performance, analyze trends, and manage your personal details.</p>
                   </div>
                   <ChevronRight className="w-6 h-6 md:w-8 md:h-8 text-amber-400 group-hover:translate-x-2 transition-transform duration-300 sm:hidden absolute right-0" />
                 </div>
@@ -234,10 +222,15 @@ export const ClientDashboardLayout: React.FC<ClientDashboardLayoutProps> = ({ cl
         
         <div className="max-w-7xl mx-auto md:px-4">
           {activeTab === 'workout' && <ClientDailyLogger client={client} />}
-          {activeTab === 'cardio' && <ClientCardioDashboard />}
-          {activeTab === 'nutrition' && <ClientNutritionDashboard />}
+          {activeTab === 'cardio' && <ClientCardioDashboard client={client} />}
+          {activeTab === 'nutrition' && <ClientNutritionDashboard client={client} />}
           {activeTab === 'yoga' && <YogaStudio />}
-          {activeTab === 'profile' && <AthleteProfile client={client} />}
+          {activeTab === 'profile' && (
+            <div className="space-y-6">
+              <AthleteProfile client={client} />
+              <ClientLogHistory client={client} />
+            </div>
+          )}
         </div>
       </div>
     </div>

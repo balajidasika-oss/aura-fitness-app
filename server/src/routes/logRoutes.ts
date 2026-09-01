@@ -216,9 +216,13 @@ router.post(
 
       // Update client's streak in DurableStore
       const client = DurableStore.findUserById(clientId);
+      const existingLog = DurableStore.findLogByClientAndDate(clientId, date);
       if (client) {
-        const newStreak = (client.streak || 0) + (isComplete ? 1 : 0);
-        DurableStore.updateUser(clientId, { streak: newStreak });
+        const wasAlreadyComplete = existingLog?.completed === true;
+        if (isComplete && !wasAlreadyComplete) {
+          const newStreak = (client.streak || 0) + 1;
+          DurableStore.updateUser(clientId, { streak: newStreak });
+        }
       }
 
       const logId = `log_${clientId}_${date}`;
@@ -240,6 +244,8 @@ router.post(
         isRestDay,
         completionScore: score,
         isComplete,
+        coachCheer: existingLog?.coachCheer || undefined,
+        coachFeedback: existingLog?.coachFeedback || undefined,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };

@@ -417,10 +417,10 @@ export const ClientDetailDrawer: React.FC<ClientDetailDrawerProps> = ({
                         </div>
                         <div>
                           <h5 className="font-bold text-[var(--text-primary)] text-xs">
-                            {isStair ? `StairMaster: ${c?.stairmasterFloors || 80} Floors (Lvl ${c?.stairmasterLevel || 8})` : isIncline ? `Incline Treadmill (${c?.inclinePercentage || 10}% Incline)` : `Run / Jog: ${c?.distanceKm || 5} km`}
+                            {isStair ? `StairMaster: ${c?.stairmasterFloors || 0} Floors (Lvl ${c?.stairmasterLevel || 0})` : isIncline ? `Incline Treadmill (${c?.inclinePercentage || 0}% Incline)` : `Run / Jog: ${c?.distanceKm || 0} km`}
                           </h5>
                           <span className="text-[10px] text-[var(--text-secondary)] font-medium">
-                            {log.date} · {c?.durationMinutes || 30} mins · {c?.pace || '5.2 min/km'}
+                            {log.date} · {c?.durationMinutes || 0} mins · {c?.pace || '5.2 min/km'}
                           </span>
                         </div>
                       </div>
@@ -430,8 +430,8 @@ export const ClientDetailDrawer: React.FC<ClientDetailDrawerProps> = ({
                     </div>
 
                     <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)] pt-1 border-t border-[var(--border-subtle)] mt-2">
-                      <span>Heart Rate: <strong className="text-rose-400">{c?.heartRateAvg || 142} bpm</strong></span>
-                      <span>Est. Burn: <strong className="text-[var(--text-primary)]">~{c?.caloriesBurned || 320} kcal</strong></span>
+                      <span>Heart Rate: <strong className="text-rose-400">{c?.heartRateAvg || 0} bpm</strong></span>
+                      <span>Est. Burn: <strong className="text-[var(--text-primary)]">~{c?.caloriesBurned || 0} kcal</strong></span>
                     </div>
                   </div>
                 );

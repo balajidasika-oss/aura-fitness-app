@@ -109,8 +109,8 @@ export const ClientNutritionDashboard: React.FC<ClientNutritionDashboardProps> =
       formData.append('clientId', client._id);
       formData.append('date', selectedDate);
 
-      const existingMeals = meals.filter((m) => !m.imagePath?.startsWith('blob:'));
-      const newMeals = meals.filter((m) => m.imagePath?.startsWith('blob:'));
+      const existingMeals = meals.filter((m) => !m.imagePath?.startsWith('blob:') && !m.imagePath?.startsWith('data:'));
+      const newMeals = meals.filter((m) => m.imagePath?.startsWith('blob:') || m.imagePath?.startsWith('data:'));
 
       formData.append('existingMeals', JSON.stringify(existingMeals));
       if (pendingMealFiles.length > 0) {
@@ -225,6 +225,23 @@ export const ClientNutritionDashboard: React.FC<ClientNutritionDashboardProps> =
             <Camera className="w-4 h-4" />
             <span>Snap Photo</span>
           </button>
+          <label className="flex-1 py-3 rounded-xl btn-primary text-xs font-bold tracking-tight flex items-center justify-center space-x-2 shadow-lg shadow-rose-500/20 transition-all duration-300 cursor-pointer">
+            <Camera className="w-4 h-4" />
+            <span>Upload</span>
+            <input 
+              type="file" 
+              accept="image/*" 
+              className="hidden" 
+              onChange={(e) => {
+                if (e.target.files && e.target.files[0]) {
+                  const file = e.target.files[0];
+                  setMealFile(file);
+                  setMealPreviewUrl(URL.createObjectURL(file));
+                  setIsAddingMeal(true);
+                }
+              }} 
+            />
+          </label>
         </div>
 
         {meals.length > 0 ? (

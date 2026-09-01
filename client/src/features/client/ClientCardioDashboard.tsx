@@ -174,6 +174,7 @@ export const ClientCardioDashboard: React.FC<ClientCardioDashboardProps> = ({ cl
             onClick={() => {
               soundFx.playTapSound();
               setCardioType('stairmaster');
+              setInclinePercentage(0);
             }}
             className={`py-2.5 rounded-xl text-xs font-bold transition-all duration-300 flex items-center justify-center space-x-1 ${
               cardioType === 'stairmaster'
@@ -188,6 +189,7 @@ export const ClientCardioDashboard: React.FC<ClientCardioDashboardProps> = ({ cl
             onClick={() => {
               soundFx.playTapSound();
               setCardioType('running');
+              setInclinePercentage(0);
             }}
             className={`py-2.5 rounded-xl text-xs font-bold transition-all duration-300 flex items-center justify-center space-x-1 ${
               cardioType === 'running'
@@ -288,6 +290,16 @@ export const ClientCardioDashboard: React.FC<ClientCardioDashboardProps> = ({ cl
               </div>
             </div>
           )}
+          
+          <div className="mt-3">
+            <label className="text-[10px] font-bold text-[var(--text-secondary)] block mb-1.5 uppercase tracking-wider">Avg Heart Rate (bpm)</label>
+            <input
+              type="number"
+              value={heartRateAvg}
+              onChange={(e) => setHeartRateAvg(parseInt(e.target.value, 10) || 0)}
+              className="w-full bg-[var(--bg-surface-1)] border border-[var(--border-subtle)] rounded-xl px-3 py-2.5 text-xs text-[var(--text-primary)] font-bold focus:outline-none focus:border-cyan-400 transition-colors"
+            />
+          </div>
         </div>
       </div>
 

@@ -60,6 +60,19 @@ export const CoachDashboard: React.FC<CoachDashboardProps> = ({
   const [isStoryOpen, setIsStoryOpen] = useState(false);
   const [storyInitialIndex, setStoryInitialIndex] = useState(0);
 
+  const handleCheerFromStory = async (clientId: string, emoji: string) => {
+    try {
+      await fetch(`/api/logs/client/${clientId}/cheer`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reactionEmoji: emoji, message: `${emoji} Great work!` }),
+      });
+      soundFx.playCheerSound();
+    } catch (err) {
+      console.error('Cheer failed:', err);
+    }
+  };
+
   // Audio Playback State for Voice Memos
   const [playingAudioUrl, setPlayingAudioUrl] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -71,16 +84,18 @@ export const CoachDashboard: React.FC<CoachDashboardProps> = ({
     let isMounted = true;
     const loadAllDetails = async () => {
       const map: { [clientId: string]: IDailyLog[] } = {};
-      for (const client of clients) {
-        try {
-          const detail = await fetchClientDetail(client._id);
-          if (detail && detail.logs) {
-            map[client._id] = detail.logs;
+      await Promise.all(
+        clients.map(async (client) => {
+          try {
+            const detail = await fetchClientDetail(client._id);
+            if (detail && detail.logs) {
+              map[client._id] = detail.logs;
+            }
+          } catch (e) {
+            console.error(e);
           }
-        } catch (e) {
-          console.error(e);
-        }
-      }
+        })
+      );
       if (isMounted) setClientLogsMap(map);
     };
     if (clients.length > 0) {
@@ -619,6 +634,7 @@ export const CoachDashboard: React.FC<CoachDashboardProps> = ({
         onClose={() => setIsStoryOpen(false)}
         clients={clients}
         initialIndex={storyInitialIndex}
+        onCheer={handleCheerFromStory}
       />
 
       {/* Client Detail Drawer */}

@@ -47,7 +47,7 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = () => {
   };
 
   return (
-    <div className="w-full min-h-screen bg-[var(--bg-void)] text-[var(--text-primary)] flex flex-col font-sans selection:bg-emerald-500/30 selection:text-emerald-200">
+    <div className="w-full min-h-screen bg-[var(--bg-void)] text-[var(--text-primary)] flex flex-col font-sans selection:bg-emerald-500/30 selection:text-[var(--text-primary)]">
       {/* Top Floating Glass Navigation */}
       <header className="sticky top-0 z-40 bg-[var(--bg-glass)] backdrop-blur-xl border-b border-[var(--border-subtle)] px-4 sm:px-8 py-3.5 flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -90,7 +90,7 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = () => {
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center max-w-6xl mx-auto min-h-[70vh]">
           {/* Left Column - Typography & CTA */}
           <div className="lg:col-span-7 flex flex-col gap-8 text-left animate-slide-in-right">
-            <h1 className="text-5xl sm:text-7xl font-bold tracking-tight text-[var(--text-primary)] leading-[1.1] font-outfit">
+            <h1 className="text-5xl sm:text-7xl font-bold tracking-tight text-[var(--text-primary)] leading-[1.1] font-sans">
               Master Your <br /> Training. <br />
               <span className="bg-clip-text text-transparent bg-gradient-to-r from-emerald-400 to-cyan-400 drop-shadow-none">
                 Direct to Your Coach

@@ -96,7 +96,7 @@ export const ClientDailyLogger: React.FC<ClientDailyLoggerProps> = ({ client, on
   const [sessionPhotoFile, setSessionPhotoFile] = useState<File | null>(null);
   const [sessionPhotoUrl, setSessionPhotoUrl] = useState<string | null>(null);
 
-  const [clientNotes, setClientNotes] = useState<string>('Hydration reached 3.5L. Felt energetic through all sets.');
+  const [clientNotes, setClientNotes] = useState<string>('');
   const [coachCheer, setCoachCheer] = useState<{ reactionEmoji?: string; message: string; audioUrl?: string } | null>(null);
 
   const [cameraModalMode, setCameraModalMode] = useState<'selfie' | null>(null);
@@ -387,7 +387,7 @@ export const ClientDailyLogger: React.FC<ClientDailyLoggerProps> = ({ client, on
       </div>
 
       {showCoachModal && createPortal(
-        <div className="fixed inset-0 z-[9999] bg-white/60 backdrop-blur-xl flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[9999] bg-[var(--bg-glass)] dark:bg-black/60 backdrop-blur-xl flex items-center justify-center p-4">
           <div className="surface-card border border-[var(--border-subtle)] rounded-2xl p-6 w-full max-w-sm relative shadow-2xl animate-scale-in">
             <button 
               onClick={() => setShowCoachModal(false)}
@@ -427,7 +427,7 @@ export const ClientDailyLogger: React.FC<ClientDailyLoggerProps> = ({ client, on
             </div>
             <div className="relative surface-card border border-[var(--border-subtle)] rounded-2xl rounded-bl-sm p-4 max-w-[85%] shadow-lg">
               <span className="text-[10px] font-bold tracking-tight text-[var(--text-primary)] uppercase tracking-wider block mb-1.5">
-                Coach {client.coachName || 'Kai'} says:
+                Coach {client.coachName || 'your Coach'} says:
               </span>
               {coachCheer.message && (
                 <p className="text-xs text-[var(--text-primary)] font-medium leading-relaxed">
@@ -460,35 +460,91 @@ export const ClientDailyLogger: React.FC<ClientDailyLoggerProps> = ({ client, on
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 bg-[var(--bg-surface-1)] p-3 rounded-2xl border border-[var(--border-subtle)]">
-            <div>
-              <label className="text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-wider block mb-1.5">
-                Workout Focus
-              </label>
-              <input
-                type="text"
-                value={workoutTitle}
-                onChange={(e) => setWorkoutTitle(e.target.value)}
-                placeholder="e.g. Chest & Shoulders"
-                className="w-full bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] rounded-xl px-3 py-2.5 text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-emerald-400 font-bold transition-colors"
-              />
+          <div className="flex flex-col gap-3 bg-[var(--bg-surface-1)] p-3 rounded-2xl border border-[var(--border-subtle)]">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-wider block mb-1.5">
+                  Workout Focus
+                </label>
+                <input
+                  type="text"
+                  value={workoutTitle}
+                  onChange={(e) => setWorkoutTitle(e.target.value)}
+                  placeholder="e.g. Chest & Shoulders"
+                  className="w-full bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] rounded-xl px-3 py-2.5 text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-emerald-400 font-bold transition-colors"
+                />
+              </div>
+
+              <div>
+                <label className="text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-wider block mb-1.5">
+                  Duration (Mins)
+                </label>
+                <div className="flex items-center space-x-2 bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] rounded-xl px-3 py-2.5 focus-within:border-emerald-400 transition-colors">
+                  <Timer className="w-4 h-4 text-[var(--text-secondary)]" />
+                  <input
+                    type="number"
+                    min="5"
+                    max="240"
+                    value={totalSessionDurationMinutes}
+                    onChange={(e) => setTotalSessionDurationMinutes(parseInt(e.target.value, 10) || 0)}
+                    className="w-full bg-transparent text-xs text-[var(--text-primary)] font-bold tracking-tight focus:outline-none"
+                  />
+                </div>
+              </div>
             </div>
 
             <div>
               <label className="text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-wider block mb-1.5">
-                Duration (Mins)
+                Category
               </label>
-              <div className="flex items-center space-x-2 bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] rounded-xl px-3 py-2.5 focus-within:border-emerald-400 transition-colors">
-                <Timer className="w-4 h-4 text-[var(--text-secondary)]" />
-                <input
-                  type="number"
-                  min="5"
-                  max="240"
-                  value={totalSessionDurationMinutes}
-                  onChange={(e) => setTotalSessionDurationMinutes(parseInt(e.target.value, 10) || 0)}
-                  className="w-full bg-transparent text-xs text-[var(--text-primary)] font-bold tracking-tight focus:outline-none"
-                />
+              <div className="flex flex-wrap gap-2">
+                {['Push', 'Pull', 'Legs', 'Upper', 'Lower', 'Full Body'].map((cat) => (
+                  <button
+                    key={cat}
+                    onClick={() => setWorkoutCategory(cat.toLowerCase() as WorkoutCategory)}
+                    className={`px-3 py-1.5 rounded-full text-[10px] font-bold transition-colors ${
+                      workoutCategory === cat.toLowerCase()
+                        ? 'bg-emerald-500 text-white'
+                        : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
               </div>
+            </div>
+
+            <div>
+              <label className="text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-wider block mb-1.5">
+                Intensity
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {['Light', 'Moderate', 'High', 'Maximum'].map((intensity) => (
+                  <button
+                    key={intensity}
+                    onClick={() => setWorkoutIntensity(intensity.toLowerCase() as WorkoutIntensity)}
+                    className={`px-3 py-1.5 rounded-full text-[10px] font-bold transition-colors ${
+                      workoutIntensity === intensity.toLowerCase()
+                        ? 'bg-rose-500 text-white'
+                        : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
+                    }`}
+                  >
+                    {intensity}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label className="text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-wider block mb-1.5">
+                Daily Notes
+              </label>
+              <textarea
+                value={clientNotes}
+                onChange={(e) => setClientNotes(e.target.value)}
+                placeholder="How was your session today?"
+                className="w-full bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] rounded-xl px-3 py-2.5 text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-emerald-400 font-medium transition-colors resize-none min-h-[60px]"
+              />
             </div>
           </div>
 
@@ -619,7 +675,7 @@ export const ClientDailyLogger: React.FC<ClientDailyLoggerProps> = ({ client, on
         </div>
 
         {showAddModal && createPortal(
-          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-white/60 backdrop-blur-xl p-4 animate-scale-in">
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-[var(--bg-glass)] dark:bg-black/60 backdrop-blur-xl p-4 animate-scale-in">
             <div className="surface-card border border-[var(--border-subtle)] rounded-2xl p-6 w-full max-w-sm space-y-5 shadow-2xl">
               <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
                 <h4 className="text-sm font-bold tracking-tight text-[var(--text-primary)] flex items-center space-x-2">

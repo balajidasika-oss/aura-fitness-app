@@ -121,19 +121,7 @@ const MainAppContent: React.FC = () => {
 
 
       {/* PWA Install Modal */}
-      {showPWAInstall && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in-up">
-          <div className="relative w-full max-w-md animate-scale-in">
-            <button
-              onClick={() => setShowPWAInstall(false)}
-              className="absolute -top-3 -right-3 z-20 w-10 h-10 rounded-full bg-[var(--bg-surface-2)] hover:bg-[var(--bg-surface-1)] text-[var(--text-primary)] flex items-center justify-center border border-[var(--border-subtle)] shadow-lg transition-all duration-300"
-            >
-              ✕
-            </button>
-            <PWAInstallPrompt onClose={() => setShowPWAInstall(false)} />
-          </div>
-        </div>
-      )}
+      <PWAInstallPrompt isOpen={showPWAInstall} onClose={() => setShowPWAInstall(false)} />
 
       {/* Legal Center Modal */}
       <LegalCenterModal
