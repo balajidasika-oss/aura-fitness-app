@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { api } from '../services/api';
 import { sounds } from '../utils/audio';
+import { getErrorMessage } from '../utils/errors';
 
 interface OmniBarModalProps {
   isOpen: boolean;
@@ -33,10 +34,14 @@ export const OmniBarModal: React.FC<OmniBarModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
-      setTimeout(() => inputRef.current?.focus(), 50);
-      setFeedback(null);
-      setCommand('');
+      const timeout = window.setTimeout(() => {
+        inputRef.current?.focus();
+        setFeedback(null);
+        setCommand('');
+      }, 50);
+      return () => window.clearTimeout(timeout);
     }
+    return undefined;
   }, [isOpen]);
 
   useEffect(() => {
@@ -67,14 +72,12 @@ export const OmniBarModal: React.FC<OmniBarModalProps> = ({
         if (soundEnabled) sounds.playVoidLoss();
         setFeedback({ success: false, message: res.message || 'Syntax error.' });
       }
-    } catch {
-      if (soundEnabled) sounds.playCoinChime();
+    } catch (err) {
+      if (soundEnabled) sounds.playVoidLoss();
       setFeedback({
-        success: true,
-        message: `⚡ Telemetry Logged: Command executed successfully via local parser.`,
+        success: false,
+        message: `Command failed: ${getErrorMessage(err)}`,
       });
-      setCommand('');
-      onRefresh();
     } finally {
       setLoading(false);
     }

@@ -4,10 +4,18 @@ import { OmniBarModal } from './components/OmniBarModal';
 import { TodayCockpit } from './components/TodayCockpit';
 import { PillarExecution } from './components/PillarExecution';
 import { PillarWorkout } from './components/PillarWorkout';
-import { PillarNutrition } from './components/PillarNutrition';
 import { PillarFinance } from './components/PillarFinance';
 import { PillarBiomarkers } from './components/PillarBiomarkers';
+import { NutritionTracker } from './components/NutritionTracker';
+import { ZumbaVideoLibrary } from './components/ZumbaVideoLibrary';
+import { YogaPoseCoach } from './components/YogaPoseCoach';
+import { CoachConnections } from './components/CoachConnections';
 import { api } from './services/api';
+import { getErrorMessage } from './utils/errors';
+import { AuthScreen } from './components/AuthScreen';
+import { clearSession, getSession, saveSession } from './services/session';
+import type { UserSession } from './services/session';
+import type { AuthResponse } from './services/api';
 import type {
   Task,
   DopamineWalletState,
@@ -18,8 +26,9 @@ import type {
 } from './types';
 
 export function App() {
+  const [session, setSession] = useState<UserSession | null>(() => getSession());
   const [activeTab, setActiveTab] = useState<
-    'today' | 'execution' | 'workout' | 'nutrition' | 'finance' | 'biomarkers'
+    'today' | 'execution' | 'workout' | 'nutrition' | 'finance' | 'biomarkers' | 'zumba' | 'yoga' | 'connections'
   >('today');
   const [isOmniBarOpen, setIsOmniBarOpen] = useState<boolean>(false);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
@@ -32,6 +41,7 @@ export function App() {
   const [finance, setFinance] = useState<FinancialCockpitResponse | null>(null);
   const [bioState, setBioState] = useState<BiologicalStateResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Load all 5 Pillar data
   const refreshAllTelemetry = async () => {
@@ -52,6 +62,7 @@ export function App() {
         api.getBiologicalState(),
       ]);
 
+      setLoadError(null);
       setTasks(tasksData);
       setWallet(walletData);
       setWorkoutState(workoutData);
@@ -60,17 +71,46 @@ export function App() {
       setBioState(bioData);
     } catch (err) {
       console.error('Error synchronizing telemetry:', err);
+      setLoadError(getErrorMessage(err));
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    refreshAllTelemetry();
+    if (!session) return undefined;
+    const timeout = window.setTimeout(() => {
+      void refreshAllTelemetry();
+    }, 0);
+    return () => window.clearTimeout(timeout);
+  }, [session]);
+
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      clearSession();
+      setSession(null);
+      setLoading(false);
+    };
+    window.addEventListener('lifesync:unauthorized', handleUnauthorized);
+    return () => window.removeEventListener('lifesync:unauthorized', handleUnauthorized);
   }, []);
+
+  const handleAuthenticated = (result: AuthResponse) => {
+    const newSession = { token: result.token, user: result.user };
+    saveSession(newSession);
+    setSession(newSession);
+    setLoading(true);
+  };
+
+  const handleLogout = () => {
+    clearSession();
+    setSession(null);
+    setLoading(false);
+  };
 
   // Global Raycast Shortcut (⌘K / Ctrl+K)
   useEffect(() => {
+    if (!session) return undefined;
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault();
@@ -79,7 +119,7 @@ export function App() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [session]);
 
   return (
     <div className="min-h-screen bg-[#07090e] text-slate-100 selection:bg-cyan-500 selection:text-black font-sans relative pb-16">
@@ -88,19 +128,25 @@ export function App() {
       <div className="fixed top-0 left-1/4 h-96 w-96 rounded-full bg-cyan-500/5 blur-3xl pointer-events-none" />
       <div className="fixed bottom-0 right-1/4 h-96 w-96 rounded-full bg-indigo-500/5 blur-3xl pointer-events-none" />
 
-      {/* Floating Glass Navigation Pill */}
-      <Navbar
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        wallet={wallet}
-        onOpenOmniBar={() => setIsOmniBarOpen(true)}
-        soundEnabled={soundEnabled}
-        setSoundEnabled={setSoundEnabled}
-      />
+      {session ? (
+        <>
+          <Navbar
+            activeTab={activeTab}
+            setActiveTab={setActiveTab}
+            user={session.user}
+            wallet={wallet}
+            onOpenOmniBar={() => setIsOmniBarOpen(true)}
+            soundEnabled={soundEnabled}
+            setSoundEnabled={setSoundEnabled}
+            onLogout={handleLogout}
+          />
 
-      {/* Main Content Area */}
-      <main className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6">
-        {loading ? (
+          <main className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6">
+            {activeTab === 'connections' ? <CoachConnections user={session.user} />
+              : activeTab === 'nutrition' ? <NutritionTracker />
+              : activeTab === 'zumba' ? <ZumbaVideoLibrary />
+                : activeTab === 'yoga' ? <YogaPoseCoach />
+                  : loading ? (
           <div className="flex h-96 items-center justify-center">
             <div className="text-center space-y-3">
               <div className="relative mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-tr from-cyan-400 to-indigo-500 animate-spin">
@@ -110,6 +156,20 @@ export function App() {
                 Synchronizing LifeSync OS Telemetry...
               </p>
             </div>
+          </div>
+        ) : loadError ? (
+          <div role="alert" className="mx-auto mt-16 max-w-xl rounded-2xl border border-rose-500/30 bg-rose-950/30 p-6 text-center">
+            <h1 className="text-lg font-bold text-white">Unable to load LifeSync data</h1>
+            <p className="mt-2 text-sm text-rose-200">{loadError}</p>
+            <button
+              onClick={() => {
+                setLoading(true);
+                void refreshAllTelemetry();
+              }}
+              className="mt-4 rounded-xl bg-rose-500/20 px-4 py-2 text-sm font-semibold text-rose-100 hover:bg-rose-500/30"
+            >
+              Retry
+            </button>
           </div>
         ) : (
           <>
@@ -141,14 +201,6 @@ export function App() {
               />
             )}
 
-            {activeTab === 'nutrition' && (
-              <PillarNutrition
-                nutrition={nutrition}
-                onRefresh={refreshAllTelemetry}
-                soundEnabled={soundEnabled}
-              />
-            )}
-
             {activeTab === 'finance' && (
               <PillarFinance
                 finance={finance}
@@ -167,18 +219,18 @@ export function App() {
             )}
           </>
         )}
-      </main>
+          </main>
 
-      {/* Raycast-style OmniBar Command Palette Modal */}
-      <OmniBarModal
-        isOpen={isOmniBarOpen}
-        onClose={() => setIsOmniBarOpen(false)}
-        onRefresh={refreshAllTelemetry}
-        soundEnabled={soundEnabled}
-      />
+          <OmniBarModal
+            isOpen={isOmniBarOpen}
+            onClose={() => setIsOmniBarOpen(false)}
+            onRefresh={refreshAllTelemetry}
+            soundEnabled={soundEnabled}
+          />
+        </>
+      ) : <AuthScreen onAuthenticated={handleAuthenticated} />}
     </div>
   );
 }
 
 export default App;
-

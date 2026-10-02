@@ -13,12 +13,20 @@ import {
 import type { Task, DopamineWalletState, PillarType } from '../types';
 import { api } from '../services/api';
 import { sounds } from '../utils/audio';
+import { getErrorMessage } from '../utils/errors';
 
 interface PillarExecutionProps {
   tasks: Task[];
   wallet: DopamineWalletState | null;
   onRefresh: () => void;
   soundEnabled: boolean;
+}
+
+interface RewardRoll {
+  tier: string;
+  multiplier: number;
+  payout: number;
+  txId: string;
 }
 
 export const PillarExecution: React.FC<PillarExecutionProps> = ({
@@ -32,7 +40,7 @@ export const PillarExecution: React.FC<PillarExecutionProps> = ({
   const [stakeAmount, setStakeAmount] = useState<number>(25);
   const [pillar, setPillar] = useState<PillarType>('deep_work');
   const [submitting, setSubmitting] = useState(false);
-  const [chaosModalResult, setChaosModalResult] = useState<any>(null);
+  const [chaosModalResult, setChaosModalResult] = useState<RewardRoll | null>(null);
 
   // Live Flow / Pomodoro Clock state
   const [timerDuration, setTimerDuration] = useState<number>(50 * 60); // 50 min default
@@ -41,17 +49,19 @@ export const PillarExecution: React.FC<PillarExecutionProps> = ({
   const [selectedSprintType, setSelectedSprintType] = useState<25 | 50 | 90>(50);
 
   useEffect(() => {
-    let interval: any = null;
-    if (isTimerRunning && timeLeft > 0) {
-      interval = setInterval(() => {
-        setTimeLeft((prev) => prev - 1);
-      }, 1000);
-    } else if (timeLeft === 0 && isTimerRunning) {
-      setIsTimerRunning(false);
-      if (soundEnabled) sounds.playFocusComplete();
-      alert('🏆 Flow Sprint Complete! Claim your staked reward.');
+    if (!isTimerRunning) return undefined;
+    if (timeLeft === 0) {
+      const timeout = window.setTimeout(() => {
+        setIsTimerRunning(false);
+        if (soundEnabled) sounds.playFocusComplete();
+        alert('🏆 Flow Sprint Complete! Claim your staked reward.');
+      }, 0);
+      return () => window.clearTimeout(timeout);
     }
-    return () => clearInterval(interval);
+    const interval = window.setInterval(() => {
+      setTimeLeft((prev) => prev - 1);
+    }, 1000);
+    return () => window.clearInterval(interval);
   }, [isTimerRunning, timeLeft, soundEnabled]);
 
   const setSprintDuration = (mins: 25 | 50 | 90) => {
@@ -86,6 +96,7 @@ export const PillarExecution: React.FC<PillarExecutionProps> = ({
       onRefresh();
     } catch (err) {
       console.error('Failed to deploy staked task:', err);
+      alert(`Failed to deploy task: ${getErrorMessage(err)}`);
     } finally {
       setSubmitting(false);
     }
@@ -104,9 +115,12 @@ export const PillarExecution: React.FC<PillarExecutionProps> = ({
           }
         }
         onRefresh();
+      } else {
+        alert('The task could not be completed. Please try again.');
       }
     } catch (err) {
       console.error('Failed to complete task:', err);
+      alert(`Failed to complete task: ${getErrorMessage(err)}`);
     }
   };
 
@@ -117,9 +131,12 @@ export const PillarExecution: React.FC<PillarExecutionProps> = ({
       if (res.success) {
         if (soundEnabled) sounds.playVoidLoss();
         onRefresh();
+      } else {
+        alert('The task could not be forfeited. Please try again.');
       }
     } catch (err) {
       console.error('Failed to forfeit task:', err);
+      alert(`Failed to forfeit task: ${getErrorMessage(err)}`);
     }
   };
 
@@ -137,9 +154,12 @@ export const PillarExecution: React.FC<PillarExecutionProps> = ({
         if (soundEnabled) sounds.playJackpotVictory();
         alert(`🎉 Leisure Unlocked! ${res.unlock.title} is now active.`);
         onRefresh();
+      } else {
+        alert('The leisure reward could not be unlocked. Please try again.');
       }
     } catch (err) {
       console.error('Failed to unlock leisure:', err);
+      alert(`Failed to unlock leisure: ${getErrorMessage(err)}`);
     }
   };
 
@@ -266,7 +286,12 @@ export const PillarExecution: React.FC<PillarExecutionProps> = ({
             </label>
             <select
               value={pillar}
-              onChange={(e: any) => setPillar(e.target.value)}
+              onChange={(e) => {
+                const selectedPillar = e.target.value;
+                if (['deep_work', 'fitness', 'nutrition', 'finance', 'mindset'].includes(selectedPillar)) {
+                  setPillar(selectedPillar as PillarType);
+                }
+              }}
               className="w-full rounded-xl bg-black/40 border border-white/10 px-4 py-2.5 text-sm text-white focus:border-cyan-400 focus:outline-none transition-all"
             >
               <option value="deep_work">Deep Work / Code</option>

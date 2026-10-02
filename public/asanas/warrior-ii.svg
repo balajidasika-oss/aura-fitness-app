@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 420" role="img" aria-labelledby="title desc">
+  <title id="title">Original Virabhadrasana II pose reference illustration</title>
+  <desc id="desc">A front-facing figure in a wide stance, arms extended at shoulder height and one knee bent.</desc>
+  <rect width="420" height="420" rx="24" fill="#101729"/>
+  <path d="M42 354h336" stroke="#53627d" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="210" cy="78" r="29" fill="#f3c9a5"/>
+  <path d="M183 74c4-30 52-39 60-1-14-9-38-11-60 1" fill="#202b45"/>
+  <path d="M194 109l-4 22 20 8 20-8-4-22" fill="#f3c9a5"/>
+  <path d="M178 131q32-17 64 0l9 84-18 21h-46l-18-21z" fill="#b991f2"/>
+  <path d="M179 145l-47-6-50 8q-13 2-12-10 1-10 14-10l47-5 49 11m62 12 47-6 50 8q13 2 12-10-1-10-14-10l-47-5-49 11" fill="#f3c9a5" stroke="#f3c9a5" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M190 229l-73 64-38 48q-8 11 3 17 10 5 18-5l66-37 58-57m28-30 11 70 49 19 45 22q13 6 19-5 5-11-8-17l-36-29-39-61" fill="#e9b993" stroke="#e9b993" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M181 137h58m-52 23h46m-53 13h53" fill="none" stroke="#8059bb" stroke-width="4" stroke-linecap="round"/>
+  <text x="210" y="393" fill="#d8e4f5" font-family="system-ui,sans-serif" font-size="15" text-anchor="middle">VIRABHADRASANA II · WARRIOR II</text>
+</svg>

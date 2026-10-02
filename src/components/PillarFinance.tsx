@@ -12,6 +12,7 @@ import {
 import type { FinancialCockpitResponse, ImpulseVaultItem } from '../types';
 import { api } from '../services/api';
 import { sounds } from '../utils/audio';
+import { getErrorMessage } from '../utils/errors';
 
 interface PillarFinanceProps {
   finance: FinancialCockpitResponse | null;
@@ -45,6 +46,7 @@ export const PillarFinance: React.FC<PillarFinanceProps> = ({
       onRefresh();
     } catch (err) {
       console.error('Failed to quarantine item:', err);
+      alert(`Failed to quarantine item: ${getErrorMessage(err)}`);
     } finally {
       setSubmitting(false);
     }
@@ -52,23 +54,31 @@ export const PillarFinance: React.FC<PillarFinanceProps> = ({
 
   const handleApproveBuy = async (id: string) => {
     try {
-      await api.resolveImpulseItem(id, 'approved');
+      const result = await api.resolveImpulseItem(id, 'approved');
+      if (!result.success) {
+        throw new Error('The purchase could not be unlocked.');
+      }
       if (soundEnabled) sounds.playCoinChime();
       alert('Purchase unlocked from quarantine.');
       onRefresh();
     } catch (err) {
       console.error('Failed to approve buy:', err);
+      alert(`Failed to approve purchase: ${getErrorMessage(err)}`);
     }
   };
 
   const handleDismissBuy = async (id: string) => {
     try {
-      await api.resolveImpulseItem(id, 'dismissed');
+      const result = await api.resolveImpulseItem(id, 'dismissed');
+      if (!result.success) {
+        throw new Error('The impulse purchase could not be dismissed.');
+      }
       if (soundEnabled) sounds.playJackpotVictory();
       alert('🎉 Impulse purchase successfully resisted! Money saved.');
       onRefresh();
     } catch (err) {
       console.error('Failed to dismiss buy:', err);
+      alert(`Failed to dismiss purchase: ${getErrorMessage(err)}`);
     }
   };
 

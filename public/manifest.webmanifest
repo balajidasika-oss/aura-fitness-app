@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "LifeSync",
+  "short_name": "LifeSync",
+  "description": "LifeSync personal performance workspace",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#07090e",
+  "theme_color": "#060913",
+  "icons": [
+    {
+      "src": "/pwa-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

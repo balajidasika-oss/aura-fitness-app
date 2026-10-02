@@ -9,6 +9,7 @@ import {
 import type { BiomarkerLog, BiologicalStateResponse } from '../types';
 import { api } from '../services/api';
 import { sounds } from '../utils/audio';
+import { getErrorMessage } from '../utils/errors';
 
 interface PillarBiomarkersProps {
   logs?: BiomarkerLog[];
@@ -43,6 +44,7 @@ export const PillarBiomarkers: React.FC<PillarBiomarkersProps> = ({
       onRefresh();
     } catch (err) {
       console.error('Failed to log biomarker metrics:', err);
+      alert(`Failed to log biomarker metrics: ${getErrorMessage(err)}`);
     } finally {
       setSubmitting(false);
     }

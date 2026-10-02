@@ -8,6 +8,7 @@ import {
 import type { DailyNutritionResponse } from '../types';
 import { api } from '../services/api';
 import { sounds } from '../utils/audio';
+import { getErrorMessage } from '../utils/errors';
 
 interface PillarNutritionProps {
   nutrition: DailyNutritionResponse | null;
@@ -21,12 +22,11 @@ export const PillarNutrition: React.FC<PillarNutritionProps> = ({
   soundEnabled,
 }) => {
   const [mealName, setMealName] = useState('');
-  const [protein, setProtein] = useState<number>(45);
-  const [carbs, setCarbs] = useState<number>(60);
-  const [fats, setFats] = useState<number>(18);
-  const [calories, setCalories] = useState<number>(580);
+  const [protein, setProtein] = useState<number>(0);
+  const [carbs, setCarbs] = useState<number>(0);
+  const [fats, setFats] = useState<number>(0);
+  const [calories, setCalories] = useState<number>(0);
   const [submitting, setSubmitting] = useState(false);
-  const [simulatingAiVision, setSimulatingAiVision] = useState(false);
 
   const handleLogMeal = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,22 +48,10 @@ export const PillarNutrition: React.FC<PillarNutritionProps> = ({
       onRefresh();
     } catch (err) {
       console.error('Failed to log meal:', err);
+      alert(`Failed to log meal: ${getErrorMessage(err)}`);
     } finally {
       setSubmitting(false);
     }
-  };
-
-  const handleSimulateVisionScan = () => {
-    setSimulatingAiVision(true);
-    setTimeout(async () => {
-      setSimulatingAiVision(false);
-      setMealName('Grilled Salmon Bowl with Avocado & Quinoa');
-      setProtein(48);
-      setCarbs(52);
-      setFats(22);
-      setCalories(600);
-      if (soundEnabled) sounds.playStakeDeploy();
-    }, 1200);
   };
 
   const targetProtein = 180;
@@ -113,19 +101,13 @@ export const PillarNutrition: React.FC<PillarNutritionProps> = ({
           </div>
 
           {/* Quick AI Vision Trigger */}
-          <button
-            onClick={handleSimulateVisionScan}
-            disabled={simulatingAiVision}
-            className="flex items-center space-x-2 rounded-2xl bg-black/40 hover:bg-emerald-500/20 px-5 py-4 border border-white/10 hover:border-emerald-500/40 transition-all cursor-pointer shrink-0"
-          >
-            <Camera className={`h-5 w-5 ${simulatingAiVision ? 'text-emerald-400 animate-spin' : 'text-slate-300'}`} />
+          <div role="status" className="flex items-center space-x-2 rounded-2xl bg-black/40 px-5 py-4 border border-rose-500/30 shrink-0">
+            <Camera className="h-5 w-5 text-rose-300" />
             <div className="text-left">
-              <div className="text-xs font-bold text-white">AI Vision Scanner</div>
-              <div className="text-[10px] text-slate-400">
-                {simulatingAiVision ? 'Deconstructing Macros...' : 'Simulate Camera Intake'}
-              </div>
+              <div className="text-xs font-bold text-white">AI Vision Scanner Unavailable</div>
+              <div className="text-[10px] text-rose-200">Classifier results are currently unavailable.</div>
             </div>
-          </button>
+          </div>
         </div>
       </div>
 

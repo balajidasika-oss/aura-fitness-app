@@ -10,6 +10,7 @@ import {
 import type { WorkoutStateResponse } from '../types';
 import { api } from '../services/api';
 import { sounds } from '../utils/audio';
+import { getErrorMessage } from '../utils/errors';
 
 interface PillarWorkoutProps {
   workout: WorkoutStateResponse | null;
@@ -35,16 +36,18 @@ export const PillarWorkout: React.FC<PillarWorkoutProps> = ({
   const [isRestRunning, setIsRestRunning] = useState(false);
 
   useEffect(() => {
-    let interval: any = null;
-    if (isRestRunning && restTimeLeft > 0) {
-      interval = setInterval(() => {
-        setRestTimeLeft((prev) => prev - 1);
-      }, 1000);
-    } else if (restTimeLeft === 0 && isRestRunning) {
-      setIsRestRunning(false);
-      if (soundEnabled) sounds.playRestFinish();
+    if (!isRestRunning) return undefined;
+    if (restTimeLeft === 0) {
+      const timeout = window.setTimeout(() => {
+        setIsRestRunning(false);
+        if (soundEnabled) sounds.playRestFinish();
+      }, 0);
+      return () => window.clearTimeout(timeout);
     }
-    return () => clearInterval(interval);
+    const interval = window.setInterval(() => {
+      setRestTimeLeft((prev) => prev - 1);
+    }, 1000);
+    return () => window.clearInterval(interval);
   }, [isRestRunning, restTimeLeft, soundEnabled]);
 
   const startRestTimer = (seconds: number) => {
@@ -70,6 +73,7 @@ export const PillarWorkout: React.FC<PillarWorkoutProps> = ({
       onRefresh();
     } catch (err) {
       console.error('Failed to log workout set:', err);
+      alert(`Failed to log workout set: ${getErrorMessage(err)}`);
     } finally {
       setSubmitting(false);
     }

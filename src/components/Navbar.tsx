@@ -9,26 +9,35 @@ import {
   Volume2,
   VolumeX,
   Search,
-  LayoutDashboard
+  LayoutDashboard,
+  Music2,
+  PersonStanding,
+  UsersRound,
 } from 'lucide-react';
 import type { DopamineWalletState } from '../types';
+import { InstallAppButton } from './InstallAppButton';
+import type { AuthUser } from '../services/api';
 
 interface NavbarProps {
-  activeTab: 'today' | 'execution' | 'workout' | 'nutrition' | 'finance' | 'biomarkers';
-  setActiveTab: (tab: 'today' | 'execution' | 'workout' | 'nutrition' | 'finance' | 'biomarkers') => void;
+  activeTab: 'today' | 'execution' | 'workout' | 'nutrition' | 'finance' | 'biomarkers' | 'zumba' | 'yoga' | 'connections';
+  setActiveTab: (tab: 'today' | 'execution' | 'workout' | 'nutrition' | 'finance' | 'biomarkers' | 'zumba' | 'yoga' | 'connections') => void;
+  user: AuthUser;
   wallet: DopamineWalletState | null;
   soundEnabled: boolean;
   setSoundEnabled: (enabled: boolean) => void;
   onOpenOmniBar: () => void;
+  onLogout: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
   activeTab,
   setActiveTab,
+  user,
   wallet,
   soundEnabled,
   setSoundEnabled,
   onOpenOmniBar,
+  onLogout,
 }) => {
   const tabs = [
     { id: 'today', label: 'Today', icon: LayoutDashboard, color: 'text-teal-400' },
@@ -37,6 +46,9 @@ export const Navbar: React.FC<NavbarProps> = ({
     { id: 'nutrition', label: 'Fuel', icon: Utensils, color: 'text-emerald-400' },
     { id: 'finance', label: 'Runway', icon: Wallet, color: 'text-amber-400' },
     { id: 'biomarkers', label: 'Readiness', icon: Activity, color: 'text-rose-400' },
+    { id: 'zumba', label: 'Zumba Videos', icon: Music2, color: 'text-fuchsia-400' },
+    { id: 'yoga', label: 'Yoga', icon: PersonStanding, color: 'text-violet-400' },
+    { id: 'connections', label: user.role === 'athlete' ? 'Coaches' : 'Athletes', icon: UsersRound, color: 'text-sky-400' },
   ] as const;
 
   return (
@@ -95,6 +107,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               ⌘K
             </kbd>
           </button>
+          <InstallAppButton />
+          <button onClick={onLogout} className="rounded-lg px-2 py-2 text-xs text-slate-300 hover:bg-white/10">Sign out</button>
 
           {/* Audio Haptic Toggle */}
           <button

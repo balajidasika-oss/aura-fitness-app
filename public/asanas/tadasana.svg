@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 420" role="img" aria-labelledby="title desc">
+  <title id="title">Original Tadasana pose reference illustration</title>
+  <desc id="desc">A front-facing figure standing tall with feet close together and arms relaxed by the sides.</desc>
+  <rect width="360" height="420" rx="24" fill="#101729"/>
+  <path d="M54 354h252" stroke="#53627d" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="180" cy="74" r="30" fill="#f3c9a5"/>
+  <path d="M152 70c2-31 53-40 61-2-14-9-38-11-61 2" fill="#202b45"/>
+  <path d="M164 107l-4 22 20 8 20-8-4-22" fill="#f3c9a5"/>
+  <path d="M143 127q37-18 74 0l13 113-18 20h-64l-18-20z" fill="#65d6ca"/>
+  <path d="M145 139l-24 15-23 102q-3 14 8 17 11 3 15-11l30-83" fill="#f3c9a5"/>
+  <path d="M215 139l24 15 23 102q3 14-8 17-11 3-15-11l-30-83" fill="#f3c9a5"/>
+  <path d="M160 249l-2 93-10 13q-5 8 5 10h31q9-4 4-13l-4-103m31 0 2 93 10 13q5 8-5 10h-31q-9-4-4-13l4-103" fill="#e9b993"/>
+  <path d="M143 131q37 26 74 0m-56 39h38m-37 16h36" fill="none" stroke="#268d89" stroke-width="4" stroke-linecap="round"/>
+  <text x="180" y="393" fill="#d8e4f5" font-family="system-ui,sans-serif" font-size="15" text-anchor="middle">TADASANA · MOUNTAIN</text>
+</svg>

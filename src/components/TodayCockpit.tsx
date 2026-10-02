@@ -20,7 +20,7 @@ interface TodayCockpitProps {
   wallet: DopamineWalletState | null;
   tasks: Task[];
   nutrition: DailyNutritionResponse | null;
-  onNavigateTab: (tab: 'today' | 'execution' | 'workout' | 'nutrition' | 'finance' | 'biomarkers') => void;
+  onNavigateTab: (tab: 'today' | 'execution' | 'workout' | 'nutrition' | 'finance' | 'biomarkers' | 'zumba' | 'yoga') => void;
   onRefresh: () => void;
   soundEnabled: boolean;
 }
@@ -276,9 +276,9 @@ export const TodayCockpit: React.FC<TodayCockpitProps> = ({
             <div className="glass-card p-4 rounded-2xl space-y-1">
               <div className="text-xs text-slate-400 font-medium">Anabolic Protein</div>
               <div className="text-2xl font-black text-emerald-400 font-mono">
-                {nutrition?.totals.proteinG ?? 135} <span className="text-xs text-emerald-400/80 font-normal">/ 180g</span>
+                {nutrition?.totals.proteinG ?? 0} <span className="text-xs text-emerald-400/80 font-normal">/ {nutrition?.targets.proteinG ?? 0}g</span>
               </div>
-              <div className="text-[10px] text-slate-400">75% of Target Achieved</div>
+              <div className="text-[10px] text-slate-400">{nutrition?.percentages.protein ?? 0}% of Target Achieved</div>
             </div>
 
             {/* Focus Minutes */}

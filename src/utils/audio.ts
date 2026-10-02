@@ -5,8 +5,7 @@ class AudioEngine {
 
   private getContext(): AudioContext {
     if (!this.ctx) {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-      this.ctx = new AudioCtx();
+      this.ctx = new window.AudioContext();
     }
     if (this.ctx.state === 'suspended') {
       this.ctx.resume();
@@ -33,7 +32,9 @@ class AudioEngine {
 
       osc.start();
       osc.stop(ctx.currentTime + 0.35);
-    } catch (_) {}
+    } catch (error) {
+      console.error('Audio playback failed:', error);
+    }
   }
 
   // 2. Chaos Spin Roll (Rapid Micro Arpeggio)
@@ -53,7 +54,9 @@ class AudioEngine {
         osc.start(now + idx * 0.05);
         osc.stop(now + idx * 0.05 + 0.08);
       });
-    } catch (_) {}
+    } catch (error) {
+      console.error('Audio playback failed:', error);
+    }
   }
 
   // 3. Jackpot 3X Fanfare (Triumphant Harmonic Chord)
@@ -80,7 +83,9 @@ class AudioEngine {
           osc.stop(now + step * 0.14 + 0.45);
         });
       });
-    } catch (_) {}
+    } catch (error) {
+      console.error('Audio playback failed:', error);
+    }
   }
 
   // 4. Void 0X Loss (Dissonant Fall)
@@ -98,7 +103,9 @@ class AudioEngine {
       gain.connect(ctx.destination);
       osc.start();
       osc.stop(ctx.currentTime + 0.4);
-    } catch (_) {}
+    } catch (error) {
+      console.error('Audio playback failed:', error);
+    }
   }
 
   // 5. Leisure Reward Unlock / Coin Chime
@@ -116,7 +123,9 @@ class AudioEngine {
       gain.connect(ctx.destination);
       osc.start();
       osc.stop(ctx.currentTime + 0.35);
-    } catch (_) {}
+    } catch (error) {
+      console.error('Audio playback failed:', error);
+    }
   }
 
   // 6. Focus Timer Completed Chime
@@ -136,7 +145,9 @@ class AudioEngine {
         osc.start(now + idx * 0.1);
         osc.stop(now + idx * 0.1 + 0.5);
       });
-    } catch (_) {}
+    } catch (error) {
+      console.error('Audio playback failed:', error);
+    }
   }
 
   // 7. Workout Set Logged Tone
@@ -155,7 +166,9 @@ class AudioEngine {
       gain.connect(ctx.destination);
       osc.start(now);
       osc.stop(now + 0.3);
-    } catch (_) {}
+    } catch (error) {
+      console.error('Audio playback failed:', error);
+    }
   }
 
   // 8. Rest Timer Finish Gong
@@ -175,7 +188,9 @@ class AudioEngine {
         osc.start(now + idx * 0.08);
         osc.stop(now + idx * 0.08 + 0.6);
       });
-    } catch (_) {}
+    } catch (error) {
+      console.error('Audio playback failed:', error);
+    }
   }
 }
 
