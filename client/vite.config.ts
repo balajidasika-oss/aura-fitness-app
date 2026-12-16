@@ -88,6 +88,22 @@ export default defineConfig({
       }
     })
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          react_vendor: ['react', 'react-dom', 'lucide-react'],
+          tfjs_pose: [
+            '@tensorflow/tfjs-core',
+            '@tensorflow/tfjs-backend-webgl',
+            '@tensorflow/tfjs-backend-cpu',
+            '@tensorflow/tfjs-converter',
+            '@tensorflow-models/pose-detection',
+          ],
+        },
+      },
+    },
+  },
   server: {
     port: 3000,
     proxy: {

@@ -22,7 +22,7 @@
   ],
   "author": "",
   "license": "ISC",
-  "dependencies": {
+  "devDependencies": {
     "localtunnel": "^2.0.2",
     "puppeteer": "^25.5.0",
     "puppeteer-core": "^25.5.0"

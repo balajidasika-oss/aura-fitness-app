@@ -1,10 +1,13 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import { Play, Pause, RotateCcw, Heart, Sparkles, Activity, Clock, ScanEye, ArrowLeft, CheckCircle2, Star, Flame, Users, CalendarDays, ChevronRight, BookOpen, Loader2, AlertCircle, RefreshCw, Trophy, Zap, Timer, XCircle } from 'lucide-react';
 import { soundFx } from '../../utils/audio';
-import { AIPoseCoach } from './AIPoseCoach';
 import { formatLocalDate } from '../../utils/date';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+
+const AIPoseCoach = lazy(() =>
+  import('./AIPoseCoach').then((m) => ({ default: m.AIPoseCoach }))
+);
 
 // ─── Zumba API Interfaces ───────────────────────────────────────────────────
 
@@ -349,24 +352,33 @@ export const YogaStudio: React.FC<YogaStudioProps> = ({ onCompleteSession }) => 
         {/* Background Mesh */}
         <div className="absolute inset-0 bg-white/20 opacity-30 pointer-events-none transition-opacity group-hover:opacity-50" />
         {aiCoachAsana && (
-          <AIPoseCoach
-            targetAsana={aiCoachAsana}
-            onClose={() => setAiCoachAsana(null)}
-            onComplete={(asana) => {
-              setAiCoachAsana(null);
-              try {
-                localStorage.setItem('aura_yoga_completed', 'true');
-              } catch {}
-              showToast(`Completed ${asana.name}!`, 'success');
-              if (onCompleteSession) {
-                onCompleteSession({
-                  type: 'mobility',
-                  title: `Yoga Asana: ${asana.name}`,
-                  duration: Math.ceil(parseInt(asana.duration) / 60) || 2,
-                });
-              }
-            }}
-          />
+          <Suspense
+            fallback={
+              <div className="fixed inset-0 z-[9999] bg-black/85 backdrop-blur-xl flex flex-col items-center justify-center gap-3 text-white">
+                <Loader2 className="w-8 h-8 text-emerald-400 animate-spin" />
+                <p className="text-sm font-bold">Loading AI Pose Coach…</p>
+              </div>
+            }
+          >
+            <AIPoseCoach
+              targetAsana={aiCoachAsana}
+              onClose={() => setAiCoachAsana(null)}
+              onComplete={(asana) => {
+                setAiCoachAsana(null);
+                try {
+                  localStorage.setItem('aura_yoga_completed', 'true');
+                } catch {}
+                showToast(`Completed ${asana.name}!`, 'success');
+                if (onCompleteSession) {
+                  onCompleteSession({
+                    type: 'mobility',
+                    title: `Yoga Asana: ${asana.name}`,
+                    duration: Math.ceil(parseInt(asana.duration) / 60) || 2,
+                  });
+                }
+              }}
+            />
+          </Suspense>
         )}
 
         {/* Studio Header */}
