@@ -29,6 +29,8 @@ import { fetchClientDetail, sendCoachCheer } from '../../services/api';
 import { ComplianceBadge } from '../../components/ComplianceBadge';
 import { VoiceNoteRecorder } from '../../components/VoiceNoteRecorder';
 import { soundFx } from '../../utils/audio';
+import { formatLocalDate } from '../../utils/date';
+import { useToast } from '../../context/ToastContext';
 
 interface ClientDetailDrawerProps {
   clientId: string | null;
@@ -43,6 +45,7 @@ export const ClientDetailDrawer: React.FC<ClientDetailDrawerProps> = ({
   onRefreshRoster,
   onCheerSent,
 }) => {
+  const { showToast } = useToast();
   const triggerRefresh = onRefreshRoster || onCheerSent || (() => {});
   const [clientDetail, setClientDetail] = useState<(IClientUser & { logs: IDailyLog[] }) | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -125,33 +128,33 @@ export const ClientDetailDrawer: React.FC<ClientDetailDrawerProps> = ({
       setPlayingAudioUrl(url);
       audio.onended = () => setPlayingAudioUrl(null);
       audio.onerror = () => {
-        alert('Could not play voice note audio');
+        showToast('Could not play voice note audio', 'error');
         setPlayingAudioUrl(null);
       };
     }
   };
 
   const handleSendFeedback = async () => {
-    if (!latestLog?._id) return;
     try {
       soundFx.playCheerSound();
       setIsSendingFeedback(true);
       await sendCoachCheer(
-        clientId, 
-        latestLog?._id, 
-        reactionEmoji, 
-        feedbackText || (voiceBlob ? 'Voice Memo Attached' : 'Great session today!'), 
+        clientId,
+        latestLog?._id || null,
+        reactionEmoji,
+        feedbackText || (voiceBlob ? 'Voice Memo Attached' : 'Great session today!'),
         voiceBlob || undefined
       );
       setFeedbackText('');
       setVoiceBlob(null);
       setFeedbackSentSuccess(true);
+      showToast('Coach feedback delivered!', 'success');
       const refreshed = await fetchClientDetail(clientId);
       setClientDetail(refreshed);
       triggerRefresh();
       setTimeout(() => setFeedbackSentSuccess(false), 3000);
     } catch (err) {
-      alert('Failed to send coach cheer');
+      showToast('Failed to send coach cheer', 'error');
     } finally {
       setIsSendingFeedback(false);
     }
@@ -465,12 +468,12 @@ export const ClientDetailDrawer: React.FC<ClientDetailDrawerProps> = ({
                 <div className="grid grid-cols-2 gap-2.5">
                   {allMealsWithDates.map((m, idx) => (
                     <div key={idx} className="surface-card overflow-hidden">
-                      <img src={m.meal.imagePath} alt={m.meal.caption || m.meal.type} className="w-full aspect-square object-cover" />
+                      <img src={m.meal.photoUrl || m.meal.imagePath} alt={m.meal.caption || m.meal.type} className="w-full aspect-square object-cover" />
                       <div className="p-2">
                         <span className="pill text-[9px] uppercase">
                           {m.meal.type}
                         </span>
-                        <span className="text-[10px] text-[var(--text-secondary)] ml-2">{m.date}</span>
+                        <span className="text-[10px] text-[var(--text-secondary)] ml-2">{formatLocalDate(m.date)}</span>
                         {m.meal.caption && <p className="text-[10px] text-[var(--text-muted)] mt-1">{m.meal.caption}</p>}
                       </div>
                     </div>

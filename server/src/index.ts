@@ -9,6 +9,7 @@ import { DurableStore } from './config/durableStore.js';
 import logRoutes from './routes/logRoutes.js';
 import clientRoutes from './routes/clientRoutes.js';
 import authRoutes from './routes/authRoutes.js';
+import zumbaRoutes from './routes/zumbaRoutes.js';
 
 dotenv.config();
 
@@ -84,6 +85,7 @@ app.use('/uploads', express.static(uploadBaseDir, {
 app.use('/api/auth', authRoutes);
 app.use('/api/logs', logRoutes);
 app.use('/api/clients', clientRoutes);
+app.use('/api/zumba', zumbaRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
@@ -108,9 +110,25 @@ if (!fs.existsSync(clientDistPath)) {
 console.log(`📦 Serving client PWA bundle from: ${clientDistPath} (exists: ${fs.existsSync(clientDistPath)})`);
 
 app.use(express.static(clientDistPath, {
-  setHeaders: (res, path) => {
-    if (path.endsWith('index.html') || path.endsWith('sw.js')) {
+  setHeaders: (res, filePath) => {
+    // Never cache the service worker or the HTML shell — critical for new device installs
+    if (
+      filePath.endsWith('index.html') ||
+      filePath.endsWith('sw.js') ||
+      filePath.endsWith('sw.js.map') ||
+      filePath.endsWith('.webmanifest')
+    ) {
       res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
+    }
+    // Browsers are strict about the manifest MIME type for install eligibility
+    if (filePath.endsWith('.webmanifest')) {
+      res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+    }
+    // Ensure JS modules are served with the correct MIME type
+    if (filePath.endsWith('.js')) {
+      res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
     }
   }
 }));

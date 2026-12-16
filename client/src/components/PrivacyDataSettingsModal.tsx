@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Shield, Download, Trash2, AlertTriangle, Check, X, Lock, FileSpreadsheet } from 'lucide-react';
 import { soundFx } from '../utils/audio';
 import { IUser } from '../types';
+import { useToast } from '../context/ToastContext';
 
 interface PrivacyDataSettingsModalProps {
   isOpen: boolean;
@@ -18,6 +19,7 @@ export const PrivacyDataSettingsModal: React.FC<PrivacyDataSettingsModalProps> =
   user: propUser,
   onAccountDeleted,
 }) => {
+  const { showToast } = useToast();
   const currentUser = propCurrentUser || propUser;
   const [isExporting, setIsExporting] = useState(false);
   const [exportSuccess, setExportSuccess] = useState(false);
@@ -76,7 +78,7 @@ export const PrivacyDataSettingsModal: React.FC<PrivacyDataSettingsModalProps> =
 
   const handleDeleteAccount = async () => {
     if (deleteConfirmationText.trim().toUpperCase() !== 'DELETE') {
-      alert('Please type "DELETE" into the box to confirm permanent erasure.');
+      showToast('Type "DELETE" into the box to confirm permanent erasure.', 'error');
       return;
     }
 
@@ -92,12 +94,12 @@ export const PrivacyDataSettingsModal: React.FC<PrivacyDataSettingsModalProps> =
         throw new Error('Failed to delete account on server');
       }
 
-      alert('Your account and all associated fitness logs have been permanently erased from our system.');
+      showToast('Your account and fitness logs have been permanently erased.', 'success');
       onAccountDeleted?.();
       onClose();
     } catch (err: any) {
       console.error('Delete account error:', err);
-      alert('Your account local cache has been cleared.');
+      showToast('Could not verify server deletion; clearing local session.', 'error');
       onAccountDeleted?.();
       onClose();
     } finally {

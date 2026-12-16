@@ -3,6 +3,7 @@ import { IClientUser, IDailyLog } from '../../types';
 import { fetchLogHistory } from '../../services/api';
 import { Calendar, Activity, Utensils, Footprints, ShieldCheck, Dumbbell, Star, ChevronDown, ChevronUp } from 'lucide-react';
 import { soundFx } from '../../utils/audio';
+import { formatLocalDate } from '../../utils/date';
 
 interface ClientLogHistoryProps {
   client: IClientUser;
@@ -67,8 +68,7 @@ export const ClientLogHistory: React.FC<ClientLogHistoryProps> = ({ client }) =>
         <div className="space-y-4">
           {logs.map((log) => {
             const isExpanded = expandedLogId === log._id;
-            const logDate = new Date(log.date);
-            const formattedDate = logDate.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+            const formattedDate = formatLocalDate(log.date, { weekday: 'long', month: 'short', day: 'numeric' });
             
             return (
               <div key={log._id} className="glass-panel rounded-2xl overflow-hidden border-[var(--border-subtle)] transition-all duration-300 hover:border-indigo-500/30">

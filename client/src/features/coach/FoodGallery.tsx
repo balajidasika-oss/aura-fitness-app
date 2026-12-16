@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { IMealEntry, MealType } from '../../types';
 import { Utensils, Maximize2, X, Calendar } from 'lucide-react';
+import { formatLocalDate } from '../../utils/date';
 
 interface FoodGalleryProps {
   mealsWithDates: { meal: IMealEntry; date: string }[];
@@ -46,11 +47,11 @@ export const FoodGallery: React.FC<FoodGalleryProps> = ({ mealsWithDates }) => {
           {filteredMeals.map(({ meal, date }, index) => (
             <div
               key={index}
-              onClick={() => setZoomedImage({ url: meal.imagePath, caption: meal.caption, date, type: meal.type })}
+              onClick={() => setZoomedImage({ url: meal.photoUrl || meal.imagePath, caption: meal.caption, date, type: meal.type })}
               className="group relative aspect-square rounded-2xl overflow-hidden glass-card cursor-pointer hover:border-[var(--border-medium)] transition-all duration-300 animate-fade-in-up"
             >
               <img
-                src={meal.imagePath}
+                src={meal.photoUrl || meal.imagePath}
                 alt={meal.caption || meal.type}
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 loading="lazy"
@@ -71,7 +72,7 @@ export const FoodGallery: React.FC<FoodGalleryProps> = ({ mealsWithDates }) => {
               <div className="absolute bottom-2 left-2 right-2">
                 <div className="flex items-center gap-1 text-[10px] text-[var(--text-secondary)] font-medium">
                   <Calendar className="w-3 h-3" />
-                  <span>{date}</span>
+                  <span>{formatLocalDate(date)}</span>
                 </div>
                 {meal.caption && (
                   <p className="text-[11px] text-[var(--text-primary)] font-medium truncate mt-0.5">{meal.caption}</p>

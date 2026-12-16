@@ -24,12 +24,14 @@ import {
   IMuscleExercise,
   MuscleCategory,
 } from '../../types';
-import { submitDailyLog, fetchTodayLog, joinCoach, API_BASE } from '../../services/api';
+import { submitDailyLog, fetchTodayLog, joinCoach } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import { ProgressRing } from '../../components/ProgressRing';
 import { LiveCameraModal } from '../../components/LiveCameraModal';
-
+import { VoiceNoteRecorder } from '../../components/VoiceNoteRecorder';
 import { soundFx } from '../../utils/audio';
+import { getLocalTodayStr } from '../../utils/date';
 
 interface ClientDailyLoggerProps {
   client: IClientUser;
@@ -46,9 +48,8 @@ const MUSCLE_DEFINITIONS: { id: MuscleCategory; label: string; icon: string; def
 ];
 
 export const ClientDailyLogger: React.FC<ClientDailyLoggerProps> = ({ client, onLogSaved }) => {
-  const [selectedDate, setSelectedDate] = useState<string>(
-    new Date().toISOString().split('T')[0]
-  );
+  const { showToast } = useToast();
+  const [selectedDate, setSelectedDate] = useState<string>(getLocalTodayStr());
 
   const { updateUserLocally } = useAuth();
   const [showCoachModal, setShowCoachModal] = useState<boolean>(false);
@@ -66,17 +67,17 @@ export const ClientDailyLogger: React.FC<ClientDailyLoggerProps> = ({ client, on
         updateUserLocally(res.user);
         setShowCoachModal(false);
         setCoachCodeInput('');
-        alert(`Successfully connected to coach ${res.coach?.name || ''}!`);
-        window.location.reload();
+        showToast(`Connected to ${res.coach?.name || 'your coach'}!`, 'success');
+        onLogSaved?.();
       }
     } catch (err: any) {
-      alert(err.message || 'Invalid coach code');
+      showToast(err.message || 'Invalid coach code', 'error');
     } finally {
       setIsJoiningCoach(false);
     }
   };
 
-  const [workoutTitle, setWorkoutTitle] = useState<string>('Heavy Upper Hypertrophy');
+  const [workoutTitle, setWorkoutTitle] = useState<string>('');
   const [workoutCategory, setWorkoutCategory] = useState<WorkoutCategory>('push');
   const [workoutIntensity, setWorkoutIntensity] = useState<WorkoutIntensity>('high');
   const [totalSessionDurationMinutes, setTotalSessionDurationMinutes] = useState<number>(45);
@@ -95,6 +96,8 @@ export const ClientDailyLogger: React.FC<ClientDailyLoggerProps> = ({ client, on
 
   const [sessionPhotoFile, setSessionPhotoFile] = useState<File | null>(null);
   const [sessionPhotoUrl, setSessionPhotoUrl] = useState<string | null>(null);
+  const [voiceNoteBlob, setVoiceNoteBlob] = useState<Blob | null>(null);
+  const [existingVoiceUrl, setExistingVoiceUrl] = useState<string | null>(null);
 
   const [clientNotes, setClientNotes] = useState<string>('');
   const [coachCheer, setCoachCheer] = useState<{ reactionEmoji?: string; message: string; audioUrl?: string } | null>(null);
@@ -121,14 +124,32 @@ export const ClientDailyLogger: React.FC<ClientDailyLoggerProps> = ({ client, on
             if (log.workout.muscleGroups && log.workout.muscleGroups.length > 0) {
               setMuscleGroups(log.workout.muscleGroups);
             }
+          } else {
+            setWorkoutTitle('');
+            setWorkoutSummary('');
+            setMuscleGroups([]);
           }
           setIsRestDay(log.isRestDay || false);
 
           setSessionPhotoUrl(log.postWorkoutPhoto || null);
+          setExistingVoiceUrl(log.voiceNoteUrl || log.audioVoiceNoteUrl || null);
+          setVoiceNoteBlob(null);
           setClientNotes(log.notes || '');
-          if (log.coachFeedback) {
-            setCoachCheer(log.coachFeedback);
-          }
+          setCoachCheer(log.coachFeedback || null);
+        } else if (isMounted) {
+          setWorkoutTitle('');
+          setWorkoutCategory('push');
+          setWorkoutIntensity('high');
+          setTotalSessionDurationMinutes(45);
+          setWorkoutSummary('');
+          setMuscleGroups([]);
+          setIsRestDay(false);
+          setSessionPhotoUrl(null);
+          setSessionPhotoFile(null);
+          setExistingVoiceUrl(null);
+          setVoiceNoteBlob(null);
+          setClientNotes('');
+          setCoachCheer(null);
         }
       } catch (err) {
         console.error('Failed to load log', err);
@@ -260,7 +281,7 @@ export const ClientDailyLogger: React.FC<ClientDailyLoggerProps> = ({ client, on
       formData.append('muscleGroups', JSON.stringify(muscleGroups));
 
       const workoutPayload: IWorkoutLog = {
-        title: workoutTitle,
+        title: workoutTitle.trim() || 'Strength Session',
         category: workoutCategory,
         intensity: workoutIntensity,
         totalSessionDurationMinutes,
@@ -290,10 +311,28 @@ export const ClientDailyLogger: React.FC<ClientDailyLoggerProps> = ({ client, on
         formData.append('postWorkoutPhoto', sessionPhotoUrl);
       }
 
-      await submitDailyLog(formData);
+      if (voiceNoteBlob) {
+        const audioFile = new File([voiceNoteBlob], `client-voice-${client._id}-${Date.now()}.webm`, {
+          type: voiceNoteBlob.type || 'audio/webm',
+        });
+        formData.append('voiceNoteAudio', audioFile);
+      } else if (existingVoiceUrl) {
+        formData.append('audioVoiceNoteUrl', existingVoiceUrl);
+      }
+
+      const savedLog = await submitDailyLog(formData);
+      if (savedLog) {
+        setSessionPhotoFile(null);
+        if (savedLog.postWorkoutPhoto) setSessionPhotoUrl(savedLog.postWorkoutPhoto);
+        if (savedLog.voiceNoteUrl) {
+          setExistingVoiceUrl(savedLog.voiceNoteUrl);
+          setVoiceNoteBlob(null);
+        }
+      }
 
       soundFx.playCheerSound();
       setSaveSuccess(true);
+      showToast('Daily training log synced!', 'success');
       confetti({
         particleCount: 80,
         spread: 60,
@@ -306,7 +345,7 @@ export const ClientDailyLogger: React.FC<ClientDailyLoggerProps> = ({ client, on
       setTimeout(() => setSaveSuccess(false), 4000);
     } catch (err: any) {
       console.error('Failed to submit daily log', err);
-      alert(err.message || 'Error saving daily log');
+      showToast(err.message || 'Error saving daily log', 'error');
     } finally {
       setIsSubmitting(false);
     }
@@ -427,7 +466,7 @@ export const ClientDailyLogger: React.FC<ClientDailyLoggerProps> = ({ client, on
             </div>
             <div className="relative surface-card border border-[var(--border-subtle)] rounded-2xl rounded-bl-sm p-4 max-w-[85%] shadow-lg">
               <span className="text-[10px] font-bold tracking-tight text-[var(--text-primary)] uppercase tracking-wider block mb-1.5">
-                Coach {client.coachName || 'your Coach'} says:
+                {client.coachName || 'Your Coach'} says:
               </span>
               {coachCheer.message && (
                 <p className="text-xs text-[var(--text-primary)] font-medium leading-relaxed">
@@ -825,6 +864,18 @@ export const ClientDailyLogger: React.FC<ClientDailyLoggerProps> = ({ client, on
         )}
       </div>
 
+      {/* Voice Memo Recorder for Coach */}
+      <VoiceNoteRecorder
+        coachName={client.coachName || 'Your Coach'}
+        onAudioReady={(blob) => setVoiceNoteBlob(blob)}
+      />
+      {existingVoiceUrl && !voiceNoteBlob && (
+        <div className="surface-card rounded-2xl p-3.5 border border-emerald-500/25 flex items-center justify-between gap-3">
+          <span className="text-xs font-semibold text-emerald-500 dark:text-emerald-400">Saved Voice Debrief</span>
+          <audio src={existingVoiceUrl} controls className="h-8 w-44 outline-none" />
+        </div>
+      )}
+
       <div className="pt-4 pb-6">
         <button
           type="button"
@@ -854,7 +905,9 @@ export const ClientDailyLogger: React.FC<ClientDailyLoggerProps> = ({ client, on
           )}
         </button>
         <p className="text-center text-[11px] text-[var(--text-muted)] mt-3 font-medium tracking-wide">
-          Instant sync with Coach Kai's dashboard • Safe &amp; Encrypted
+          {client.coachName
+            ? `Instant sync with ${client.coachName}'s dashboard • Encrypted`
+            : 'Connect a coach above anytime to share live logs • Encrypted'}
         </p>
       </div>
 

@@ -5,29 +5,27 @@ import {
   Flame,
   ArrowRight,
   Sparkles,
-  Camera,
-  Mic,
   Dumbbell,
   CheckCircle2,
   Activity,
   ChevronRight,
-  TrendingUp,
-  Layers,
-  Utensils,
+  Mic,
   Award,
   Smartphone,
-  Scale,
-  Lock,
-  UserCheck,
-  HeartHandshake,
-  Check,
   LogIn,
-  UserPlus,
+  Play,
+  Pause,
+  ScanEye,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { AuthScreen } from '../auth/AuthScreen';
 import { soundFx } from '../../utils/audio';
 import { PWAInstallPrompt } from '../../components/PWAInstallPrompt';
 import { LegalCenterModal, LegalTab } from '../../components/LegalCenterModal';
+import { AuraLogo } from '../../components/AuraLogo';
+import { AmbientMotionCanvas } from '../../components/AmbientMotionCanvas';
+import { useTheme } from '../../context/ThemeContext';
 
 interface LandingShowcaseProps {
   onOpenLegal?: () => void;
@@ -35,11 +33,30 @@ interface LandingShowcaseProps {
 }
 
 export const LandingShowcase: React.FC<LandingShowcaseProps> = () => {
+  const { theme, toggleTheme } = useTheme();
   const [activeShowcaseTab, setActiveShowcaseTab] = useState<'athlete' | 'coach' | 'safety'>('athlete');
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showPWAInstall, setShowPWAInstall] = useState(false);
   const [showLegalModal, setShowLegalModal] = useState(false);
   const [legalTab, setLegalTab] = useState<LegalTab>('parq');
+  const [isStandalone, setIsStandalone] = useState(false);
+  const [voicePlaying, setVoicePlaying] = useState(false);
+
+  React.useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const isStandaloneMode =
+        window.matchMedia('(display-mode: standalone)').matches ||
+        (window.navigator as any).standalone === true;
+      setIsStandalone(isStandaloneMode);
+
+      const handleAppInstalled = () => {
+        setIsStandalone(true);
+      };
+
+      window.addEventListener('appinstalled', handleAppInstalled);
+      return () => window.removeEventListener('appinstalled', handleAppInstalled);
+    }
+  }, []);
 
   const handleOpenAuth = () => {
     soundFx.playTapSound();
@@ -47,32 +64,49 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = () => {
   };
 
   return (
-    <div className="w-full min-h-screen bg-[var(--bg-void)] text-[var(--text-primary)] flex flex-col font-sans selection:bg-emerald-500/30 selection:text-[var(--text-primary)]">
+    <div className="relative w-full min-h-screen overflow-x-hidden bg-[var(--bg-void)] text-[var(--text-primary)] flex flex-col font-sans selection:bg-emerald-500/30 selection:text-[var(--text-primary)]">
+      <AmbientMotionCanvas />
+
       {/* Top Floating Glass Navigation */}
-      <header className="sticky top-0 z-40 bg-[var(--bg-glass)] backdrop-blur-xl border-b border-[var(--border-subtle)] px-4 sm:px-8 py-3.5 flex items-center justify-between">
+      <header className="sticky top-0 z-40 bg-[var(--bg-glass-elevated)] backdrop-blur-2xl border-b border-[var(--border-subtle)] px-4 sm:px-8 py-3.5 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-2xl bg-gradient-to-tr from-emerald-400 to-teal-500 flex items-center justify-center shadow-lg shadow-emerald-500/20 text-[var(--text-primary)] font-bold tracking-tight">
-            <Zap className="w-5 h-5 fill-[var(--bg-void)]" />
-          </div>
+          <AuraLogo size="sm" animated />
           <div>
             <div className="flex items-center gap-2">
               <span className="font-extrabold text-base tracking-wider text-[var(--text-primary)]">AURA</span>
-              <span className="pill text-[10px] uppercase font-bold tracking-widest px-2 py-0.5 rounded-full bg-[var(--bg-surface-2)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
+              <span className="pill pill-emerald text-[10px] uppercase font-bold tracking-widest px-2 py-0.5 rounded-full">
                 PRO OS
               </span>
             </div>
-            <p className="text-[10px] text-[var(--text-muted)] hidden sm:block">Performance Workout &amp; Coach Accountability</p>
+            <p className="text-[10px] text-[var(--text-muted)] hidden sm:block">Performance Coaching &amp; AI Biometrics</p>
           </div>
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
           <button
-            onClick={() => setShowPWAInstall(true)}
-            className="hidden sm:flex btn-ghost px-3 py-1.5 text-xs font-bold items-center gap-1.5"
+            type="button"
+            onClick={() => {
+              soundFx.playTapSound();
+              toggleTheme();
+            }}
+            title="Toggle Light/Dark Theme"
+            className="btn-icon"
           >
-            <Smartphone className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
-            <span>Install App</span>
+            {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-700" />}
           </button>
+
+          {!isStandalone && (
+            <button
+              onClick={() => {
+                soundFx.playTapSound();
+                setShowPWAInstall(true);
+              }}
+              className="hidden sm:flex btn-ghost px-3 py-1.5 text-xs font-bold items-center gap-1.5"
+            >
+              <Smartphone className="w-3.5 h-3.5 text-emerald-500" />
+              <span>Install App</span>
+            </button>
+          )}
 
           <button
             onClick={handleOpenAuth}
@@ -85,91 +119,160 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = () => {
       </header>
 
       {/* Main Hero & Showcase Container */}
-      <main className="flex-1 max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 sm:py-16 gap-16 flex flex-col">
+      <main className="relative z-10 flex-1 max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 sm:py-16 gap-16 flex flex-col">
         {/* Hero Section */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center max-w-6xl mx-auto min-h-[70vh]">
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center max-w-6xl mx-auto min-h-[70vh]">
           {/* Left Column - Typography & CTA */}
-          <div className="lg:col-span-7 flex flex-col gap-8 text-left animate-slide-in-right">
-            <h1 className="text-5xl sm:text-7xl font-bold tracking-tight text-[var(--text-primary)] leading-[1.1] font-sans">
+          <div className="lg:col-span-6 flex flex-col gap-6 text-left animate-fade-in-up">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 text-xs font-bold w-fit">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+              <span>Real-Time AI Pose Coaching + Live Coach Telemetry</span>
+            </div>
+
+            <h1 className="text-4xl sm:text-6xl xl:text-7xl font-bold tracking-tight text-[var(--text-primary)] leading-[1.08] font-sans">
               Master Your <br /> Training. <br />
-              <span className="bg-clip-text text-transparent bg-gradient-to-r from-emerald-400 to-cyan-400 drop-shadow-none">
+              <span className="bg-clip-text text-transparent bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400">
                 Direct to Your Coach
               </span>
             </h1>
 
             <p className="text-base sm:text-lg text-[var(--text-secondary)] max-w-xl leading-relaxed">
-              AURA PRO OS is a comprehensive, high-performance fitness platform with advanced features for deep training tracking. Elevate your muscle volume progress, analyze precise metrics, and prevent plateaus with direct coach oversight.
+              AURA PRO OS unites strength telemetry, MoveNet AI yoga pose alignment, voice coaching memos, nutrition tracking, and live Zumba scheduling inside one fluid command system.
             </p>
 
-            <div className="flex flex-col sm:flex-row items-center gap-4 pt-4">
+            <div className="flex flex-col sm:flex-row items-center gap-4 pt-2">
               <button
                 onClick={handleOpenAuth}
                 className="btn-primary w-full sm:w-auto px-8 py-4 text-sm flex items-center justify-center gap-2 group"
               >
-                <span>Get Started</span>
+                <span>Get Started Free</span>
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </button>
-              
-              <button
-                onClick={() => setShowPWAInstall(true)}
-                className="btn-ghost w-full sm:w-auto px-8 py-4 text-sm transition-all"
-              >
-                Install App
-              </button>
+
+              {!isStandalone && (
+                <button
+                  onClick={() => {
+                    soundFx.playTapSound();
+                    setShowPWAInstall(true);
+                  }}
+                  className="btn-ghost w-full sm:w-auto px-8 py-4 text-sm transition-all flex items-center justify-center gap-2"
+                >
+                  <Smartphone className="w-4 h-4 text-emerald-500" />
+                  <span>Install App</span>
+                </button>
+              )}
             </div>
           </div>
 
-          {/* Right Column - Bento Box Cards */}
-          <div className="lg:col-span-5 relative h-[380px] sm:h-[500px] w-full mt-12 lg:mt-0 flex justify-center items-center perspective-1000 max-w-sm mx-auto lg:max-w-none">
-            {/* Ambient Background Glow */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 sm:w-64 h-48 sm:h-64 bg-emerald-500/20 blur-[80px] sm:blur-[100px] rounded-full pointer-events-none" />
+          {/* Right Column - Kinetic Floating 3D Bento Stage */}
+          <div className="lg:col-span-6 relative h-[410px] sm:h-[500px] w-full flex justify-center items-center max-w-md mx-auto lg:max-w-none">
+            {/* Ambient Core Glow */}
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-emerald-500/20 blur-[95px] rounded-full pointer-events-none" />
+            <div className="hidden sm:block absolute w-[340px] h-[340px] rounded-full border border-dashed border-cyan-400/20 animate-[spin_28s_linear_infinite]" />
 
-            {/* Card 1: Voice Memo */}
-            <div className="absolute z-30 left-2 sm:left-4 top-4 sm:top-12 w-[45%] sm:w-56 p-4 glass-card-interactive animate-scale-in">
-              <div className="flex items-center gap-2 mb-6">
-                <Mic className="w-4 h-4 text-emerald-400" />
-                <span className="text-sm font-bold text-[var(--text-primary)]">Voice Memo</span>
-              </div>
-              {/* Fake Waveform */}
-              <div className="h-12 sm:h-16 flex items-center gap-1 justify-center">
-                {[4, 8, 12, 16, 24, 16, 12, 20, 32, 16, 8, 4].map((h, i) => (
-                  <div key={i} className="w-1 sm:w-1.5 bg-emerald-400 rounded-full" style={{ height: `${h * 0.8}px` }} />
-                ))}
-              </div>
-              <div className="mt-4 sm:mt-6 flex justify-center gap-4">
-                <button className="p-2 rounded-full glass-card hover:bg-[var(--bg-surface-2)] text-[var(--text-secondary)]"><ChevronRight className="w-3 h-3 rotate-180" /></button>
-                <button className="p-2 rounded-full bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-[var(--text-primary)]"><div className="w-3 h-3 flex gap-0.5 justify-center items-center"><div className="w-1 h-2.5 bg-[var(--text-primary)] rounded-sm"/><div className="w-1 h-2.5 bg-[var(--text-primary)] rounded-sm"/></div></button>
-                <button className="p-2 rounded-full glass-card hover:bg-[var(--bg-surface-2)] text-[var(--text-secondary)]"><ChevronRight className="w-3 h-3" /></button>
-              </div>
-            </div>
-
-            {/* Card 2: Muscle Volume */}
-            <div className="absolute z-20 right-2 sm:right-8 top-24 sm:top-24 w-[45%] sm:w-60 p-4 sm:p-5 glass-card-interactive animate-scale-in" style={{ animationDelay: '100ms' }}>
-              <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)] mb-4 sm:mb-6 block">Muscle Volume</span>
-              <div className="flex items-end justify-between h-20 sm:h-24 gap-1.5 border-b border-[var(--border-subtle)] pb-2">
-                {[40, 30, 80, 50, 95, 60].map((val, i) => (
-                  <div key={i} className={`w-full rounded-sm ${i === 4 ? 'bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.5)]' : 'bg-[var(--bg-surface-2)]'}`} style={{ height: `${val}%` }} />
-                ))}
-              </div>
-              <div className="flex justify-between mt-2 text-[8px] text-[var(--text-muted)] font-medium">
-                <span>12</span><span>06</span><span>18</span><span>22</span><span>20</span>
-              </div>
-              <p className="mt-3 sm:mt-4 text-[10px] text-[var(--text-muted)] text-center">Muscle volume progress</p>
-            </div>
-
-            {/* Card 3: Sync Status */}
-            <div className="absolute z-10 right-[10%] sm:-right-8 bottom-6 sm:bottom-20 w-[35%] sm:w-48 p-4 sm:p-6 glass-card-interactive flex flex-col items-center gap-3 sm:gap-4 animate-scale-in" style={{ animationDelay: '200ms' }}>
-              <div className="relative">
-                <div className="absolute inset-0 bg-violet-500/20 blur-md rounded-full" />
-                <div className="w-10 sm:w-12 h-10 sm:h-12 rounded-full border-2 border-[var(--border-subtle)] flex items-center justify-center bg-[var(--bg-surface-1)]">
-                  <div className="w-6 sm:w-8 h-6 sm:h-8 flex items-center justify-center">
-                    <svg className="w-4 sm:w-5 h-4 sm:h-5 text-violet-400 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                    </svg>
-                  </div>
+            {/* Floating Card 1: Interactive Voice Memo */}
+            <div className="animate-float-slow absolute z-30 left-2 sm:left-4 top-2 sm:top-8 w-[50%] sm:w-60 p-4 glass-card-elevated border border-[var(--border-medium)] shadow-2xl">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <Mic className="w-4 h-4 text-emerald-400" />
+                  <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">Voice Debrief</span>
                 </div>
+                <span className="text-[10px] font-mono text-emerald-500 dark:text-emerald-400 font-bold">01:24</span>
               </div>
-              <span className="text-[10px] sm:text-xs font-bold text-[var(--text-primary)]">Sync Status</span>
+
+              <div className="h-12 sm:h-14 flex items-center gap-1 justify-center">
+                {[5, 10, 16, 22, 28, 18, 12, 24, 30, 18, 10, 6].map((h, i) => (
+                  <div
+                    key={i}
+                    className={`w-1 sm:w-1.5 rounded-full transition-all duration-300 ${
+                      voicePlaying ? 'bg-cyan-400 animate-pulse' : 'bg-emerald-400/80'
+                    }`}
+                    style={{
+                      height: `${voicePlaying ? Math.min(34, h * 1.15) : h * 0.78}px`,
+                      animationDelay: `${i * 75}ms`,
+                    }}
+                  />
+                ))}
+              </div>
+
+              <div className="mt-4 flex justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundFx.playTapSound();
+                    setVoicePlaying((v) => !v);
+                  }}
+                  className="px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-300 text-[11px] font-bold flex items-center gap-1.5 hover:bg-emerald-500/25 transition"
+                >
+                  {voicePlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+                  <span>{voicePlaying ? 'Playing' : 'Preview'}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Floating Card 2: Weekly Volume + Live Biometric ECG */}
+            <div className="animate-float-reverse absolute z-20 right-2 sm:right-6 top-24 sm:top-24 w-[52%] sm:w-64 p-4 sm:p-5 glass-card-elevated border border-[var(--border-medium)] shadow-2xl">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">Muscle Volume</span>
+                <span className="text-[10px] font-mono font-bold text-cyan-500 dark:text-cyan-400">+14.2%</span>
+              </div>
+              <div className="flex items-end justify-between h-20 sm:h-24 gap-1.5 border-b border-[var(--border-subtle)] pb-2">
+                {[42, 34, 78, 56, 94, 72].map((val, i) => (
+                  <div
+                    key={i}
+                    className={`w-full rounded-t-md transition-all duration-500 ${
+                      i === 4
+                        ? 'bg-gradient-to-t from-emerald-500 to-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.45)]'
+                        : 'bg-[var(--bg-surface-2)]'
+                    }`}
+                    style={{ height: `${val}%` }}
+                  />
+                ))}
+              </div>
+              <div className="flex justify-between mt-2 text-[9px] text-[var(--text-muted)] font-mono font-semibold">
+                <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+              </div>
+
+              {/* Live Animated ECG Trace */}
+              <div className="mt-3 pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2">
+                <span className="text-[10px] text-[var(--text-muted)] font-semibold">HRV · 68ms</span>
+                <svg viewBox="0 0 120 26" className="w-24 h-5 overflow-visible">
+                  <path
+                    d="M0 14 L22 14 L30 6 L38 22 L46 3 L54 19 L62 14 L88 14 L96 8 L104 18 L112 14 L120 14"
+                    fill="none"
+                    stroke="#10b981"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="animate-ecg"
+                  />
+                </svg>
+              </div>
+            </div>
+
+            {/* Floating Card 3: AI Pose Vision Telemetry Pill */}
+            <div className="animate-float-slow absolute z-30 left-4 sm:left-8 bottom-8 sm:bottom-12 px-4 py-3 glass-card-elevated border border-emerald-500/30 shadow-xl flex items-center gap-3" style={{ animationDelay: '1.2s' }}>
+              <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                <ScanEye className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-bold text-[var(--text-primary)]">AI Pose Lock</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+                </div>
+                <span className="text-[10px] font-mono font-bold text-emerald-500 dark:text-emerald-400">98.4% Alignment</span>
+              </div>
+            </div>
+
+            {/* Floating Card 4: Live Sync Orbit Badge */}
+            <div className="animate-float-reverse absolute z-10 right-4 sm:right-2 bottom-2 sm:bottom-10 px-4 py-3 glass-card-elevated border border-violet-500/25 shadow-xl flex items-center gap-2.5" style={{ animationDelay: '2s' }}>
+              <div className="w-8 h-8 rounded-full bg-violet-500/15 border border-violet-500/30 flex items-center justify-center">
+                <Activity className="w-4 h-4 text-violet-400 animate-pulse" />
+              </div>
+              <div>
+                <div className="text-[11px] font-bold text-[var(--text-primary)]">Coach Synced</div>
+                <div className="text-[10px] text-[var(--text-muted)]">Real-time Cloud</div>
+              </div>
             </div>
           </div>
         </section>

@@ -19,6 +19,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { soundFx } from '../utils/audio';
+import { AuraLogo } from './AuraLogo';
 
 interface HeaderProps {
   onOpenPWAInstall?: () => void;
@@ -39,15 +40,15 @@ export const Header: React.FC<HeaderProps> = ({
 
   React.useEffect(() => {
     if (typeof window !== 'undefined') {
-      const isStandaloneMode = window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone === true;
-      const isInstalledAlready = localStorage.getItem('pwa_installed') === 'true';
-      setIsStandalone(isStandaloneMode || isInstalledAlready);
+      const isStandaloneMode =
+        window.matchMedia('(display-mode: standalone)').matches ||
+        (window.navigator as any).standalone === true;
+      setIsStandalone(isStandaloneMode);
 
       const handleAppInstalled = () => {
-        localStorage.setItem('pwa_installed', 'true');
         setIsStandalone(true);
       };
-      
+
       window.addEventListener('appinstalled', handleAppInstalled);
       return () => window.removeEventListener('appinstalled', handleAppInstalled);
     }
@@ -73,14 +74,12 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="flex items-center justify-between h-14 sm:h-16 gap-2 sm:gap-4">
           {/* Logo & Brand */}
           <div className="flex items-center gap-2.5 flex-shrink-0 animate-fade-in-up">
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-2xl bg-gradient-to-tr from-emerald-400 to-teal-500 flex items-center justify-center shadow-lg text-white font-bold">
-              <Zap className="w-4 h-4 sm:w-5 sm:h-5 fill-[var(--bg-void)] text-white" />
-            </div>
+            <AuraLogo size="sm" animated />
             <div>
               <div className="flex items-center gap-1.5 sm:gap-2">
-                <span className="font-extrabold text-sm sm:text-base tracking-wider text-[var(--text-primary)] bg-clip-text text-transparent bg-gradient-to-r from-[var(--text-primary)] to-[var(--text-secondary)]">AURAFIT</span>
-                <span className="pill text-[11px] uppercase font-bold">
-                  {activeRole === 'coach' ? 'Coach Portal' : 'Athlete'}
+                <span className="font-extrabold text-sm sm:text-base tracking-wider text-[var(--text-primary)]">AURA</span>
+                <span className="pill text-[10px] uppercase font-bold">
+                  {activeRole === 'coach' ? 'Coach Portal' : 'Athlete OS'}
                 </span>
               </div>
               <p className="text-xs text-[var(--text-muted)] hidden sm:block">Performance Habit Logger & Coach OS</p>
@@ -169,7 +168,7 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
             )}
 
-            {/* Privacy / Legal */}
+            {/* Privacy / Legal (Desktop) */}
             {onOpenLegal && (
               <button
                 onClick={() => {
@@ -177,7 +176,7 @@ export const Header: React.FC<HeaderProps> = ({
                   onOpenLegal();
                 }}
                 title="Legal & Safety Policy"
-                className="flex items-center justify-center w-10 h-10 p-2 rounded-2xl btn-ghost border border-[var(--border-subtle)] active:scale-95 transition-all duration-300"
+                className="hidden sm:flex items-center justify-center w-10 h-10 p-2 rounded-2xl btn-ghost border border-[var(--border-subtle)] active:scale-95 transition-all duration-300"
               >
                 <Shield className="w-4 h-4" />
               </button>
@@ -190,7 +189,7 @@ export const Header: React.FC<HeaderProps> = ({
                   onOpenPrivacy();
                 }}
                 title="Privacy Policy"
-                className="flex items-center justify-center w-10 h-10 p-2 rounded-2xl btn-ghost border border-[var(--border-subtle)] active:scale-95 transition-all duration-300"
+                className="hidden sm:flex items-center justify-center w-10 h-10 p-2 rounded-2xl btn-ghost border border-[var(--border-subtle)] active:scale-95 transition-all duration-300"
               >
                 <Lock className="w-4 h-4" />
               </button>

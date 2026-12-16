@@ -123,14 +123,14 @@ export const StoryPreviewModal: React.FC<StoryPreviewModalProps> = ({
             />
             <div>
               <div className="flex items-center gap-1.5">
-                <span className="font-bold text-[var(--text-primary)] text-sm drop-shadow-md">{currentClient.name}</span>
-                <span className="bg-[var(--bg-surface-2)]/80 backdrop-blur-md text-[var(--text-primary)] text-[10px] font-bold px-2 py-0.5 rounded-full border border-[var(--border-subtle)] shadow-sm">
-                  {currentClient.compliance?.overallScore || 100}% Logged
+                <span className="font-bold text-white text-sm drop-shadow-md">{currentClient.name}</span>
+                <span className="bg-black/50 backdrop-blur-md text-white text-[10px] font-bold px-2 py-0.5 rounded-full border border-white/20 shadow-sm">
+                  {currentClient.compliance?.score ?? 0}% Logged
                 </span>
               </div>
-              <p className="text-[11px] text-[var(--text-secondary)] drop-shadow-md flex items-center gap-1 mt-0.5">
+              <p className="text-[11px] text-slate-200 drop-shadow-md flex items-center gap-1 mt-0.5">
                 <Flame className="w-3 h-3 text-amber-400 fill-amber-400 inline" />
-                <span>{currentClient.streak || 1} day streak · {currentClient.fitnessGoal}</span>
+                <span>{currentClient.streak || 0} day streak · {currentClient.fitnessGoal}</span>
               </p>
             </div>
           </div>

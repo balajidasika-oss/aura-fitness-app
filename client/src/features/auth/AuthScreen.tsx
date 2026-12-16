@@ -50,7 +50,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess, onLoginSucces
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [name, setName] = useState('');
-  const [fitnessGoal, setFitnessGoal] = useState('Hypertrophy & Incline Conditioning');
+  const [fitnessGoal, setFitnessGoal] = useState('');
   const [coachCode, setCoachCode] = useState('');
   const [phone, setPhone] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -106,6 +106,26 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess, onLoginSucces
   const handleCaptureCamera = (photoDataUrl: string) => {
     setAvatarPreview(photoDataUrl);
     setIsCameraOpen(false);
+    
+    // Convert base64 to File object
+    try {
+      const arr = photoDataUrl.split(',');
+      const mimeMatch = arr[0].match(/:(.*?);/);
+      if (mimeMatch && arr.length === 2) {
+        const mime = mimeMatch[1];
+        const bstr = atob(arr[1]);
+        let n = bstr.length;
+        const u8arr = new Uint8Array(n);
+        while (n--) {
+          u8arr[n] = bstr.charCodeAt(n);
+        }
+        const file = new File([u8arr], `camera-${Date.now()}.jpg`, { type: mime });
+        setAvatarFile(file);
+      }
+    } catch (err) {
+      console.error('Failed to convert camera photo to file', err);
+    }
+
     soundFx.playSuccessChime();
   };
 
@@ -158,7 +178,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onSuccess, onLoginSucces
         email: email.trim(),
         password,
         role: selectedRole,
-        fitnessGoal: selectedRole === 'coach' ? (fitnessGoal || 'Head Performance Coach') : fitnessGoal,
+        fitnessGoal: selectedRole === 'coach' ? (fitnessGoal.trim() || 'Head Performance Coach') : (fitnessGoal.trim() || 'General Fitness & Conditioning'),
         phone: phone.trim(),
         coachCode: selectedRole === 'client' ? coachCode.trim() : undefined,
         avatarUrl: avatarPreview || undefined,

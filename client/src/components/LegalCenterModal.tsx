@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Shield, FileText, AlertTriangle, Lock, X, CheckCircle, Scale, HeartPulse } from 'lucide-react';
 import { soundFx } from '../utils/audio';
 
@@ -10,12 +10,24 @@ interface LegalCenterModalProps {
   initialTab?: LegalTab;
 }
 
+function normalizeLegalTab(tab: LegalTab): 'parq' | 'privacy' | 'terms' {
+  if (tab === 'liability' || tab === 'parq') return 'parq';
+  if (tab === 'gdpr' || tab === 'privacy') return 'privacy';
+  return 'terms';
+}
+
 export const LegalCenterModal: React.FC<LegalCenterModalProps> = ({
   isOpen,
   onClose,
   initialTab = 'parq',
 }) => {
-  const [activeTab, setActiveTab] = useState<LegalTab>(initialTab);
+  const [activeTab, setActiveTab] = useState<'parq' | 'privacy' | 'terms'>(normalizeLegalTab(initialTab));
+
+  useEffect(() => {
+    if (isOpen) {
+      setActiveTab(normalizeLegalTab(initialTab));
+    }
+  }, [isOpen, initialTab]);
 
   if (!isOpen) return null;
 
@@ -105,11 +117,11 @@ export const LegalCenterModal: React.FC<LegalCenterModalProps> = ({
           {/* TAB 1: PAR-Q & HEALTH LIABILITY WAIVER */}
           {activeTab === 'parq' && (
             <div className="space-y-5 animate-slide-in-right">
-              <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 flex items-start gap-3 shadow-inner">
-                <AlertTriangle className="w-5 h-5 text-rose-400 flex-shrink-0 mt-0.5" />
+              <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-200 flex items-start gap-3 shadow-inner">
+                <AlertTriangle className="w-5 h-5 text-rose-500 dark:text-rose-400 flex-shrink-0 mt-0.5" />
                 <div>
-                  <h4 className="text-sm font-bold tracking-tight text-rose-200">Physical Activity Readiness & Medical Disclaimer</h4>
-                  <p className="text-xs text-rose-300/80 mt-1 leading-relaxed">
+                  <h4 className="text-sm font-bold tracking-tight text-rose-800 dark:text-rose-200">Physical Activity Readiness & Medical Disclaimer</h4>
+                  <p className="text-xs text-rose-700/80 dark:text-rose-300/80 mt-1 leading-relaxed">
                     Physical training involves inherent risk of physical injury. Please review carefully before participating.
                   </p>
                 </div>

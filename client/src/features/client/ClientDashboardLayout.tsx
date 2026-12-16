@@ -6,21 +6,56 @@ import { AthleteProfile } from './AthleteProfile';
 import { ClientLogHistory } from './ClientLogHistory';
 import { ArrowLeft, Dumbbell, Flame, Apple, Sparkles, BrainCircuit, Trophy, ChevronRight } from 'lucide-react';
 import { soundFx } from '../../utils/audio';
+import { submitDailyLog } from '../../services/api';
+import { getLocalTodayStr } from '../../utils/date';
+import { ComplianceBadge } from '../../components/ComplianceBadge';
+import { FloatingWorkoutDock, ClientDockTab } from '../../components/FloatingWorkoutDock';
 
 import { ClientCardioDashboard } from './ClientCardioDashboard';
 import { ClientNutritionDashboard } from './ClientNutritionDashboard';
 
 interface ClientDashboardLayoutProps {
   client: IClientUser;
+  onLogSaved?: () => void;
 }
 
-type TabType = 'hub' | 'workout' | 'cardio' | 'nutrition' | 'yoga' | 'profile';
+type TabType = ClientDockTab;
 
-export const ClientDashboardLayout: React.FC<ClientDashboardLayoutProps> = ({ client }) => {
+export const ClientDashboardLayout: React.FC<ClientDashboardLayoutProps> = ({ client, onLogSaved }) => {
   const [activeTab, setActiveTab] = useState<TabType>('hub');
 
+  const loggedDays = client?.compliance?.loggedDaysCount ?? 0;
+  const totalKm = client?.compliance?.totalKmRan ?? 0;
+  const estimatedKcal = Math.round(totalKm * 65 + loggedDays * 220);
+  const currentStreak = client?.compliance?.streak ?? client?.streak ?? 0;
+
+  const handleCompleteSession = async (session: {
+    type: 'flexibility' | 'mobility' | 'recovery' | 'flow';
+    title: string;
+    duration: number;
+  }) => {
+    try {
+      const todayStr = getLocalTodayStr();
+      const formData = new FormData();
+      formData.append('clientId', client._id);
+      formData.append('date', todayStr);
+      formData.append(
+        'yoga',
+        JSON.stringify({
+          title: session.title,
+          durationMinutes: session.duration,
+          type: session.type,
+          notes: 'Completed in Aura Studio',
+        })
+      );
+      await submitDailyLog(formData);
+      onLogSaved?.();
+    } catch (err) {
+      console.error('Failed to log studio session:', err);
+    }
+  };
+
   useEffect(() => {
-    // Listen to browser back button to navigate tabs instead of closing app
     const handlePopState = (event: PopStateEvent) => {
       if (event.state && event.state.tab) {
         setActiveTab(event.state.tab);
@@ -36,58 +71,63 @@ export const ClientDashboardLayout: React.FC<ClientDashboardLayoutProps> = ({ cl
   const handleTabChange = (tab: TabType) => {
     soundFx.playTapSound();
     setActiveTab(tab);
-    
-    // Push state to browser history so back button works on mobile
+
     if (tab === 'hub') {
       window.history.pushState({ tab: 'hub' }, '', '/');
     } else {
       window.history.pushState({ tab }, '', `#${tab}`);
     }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const portals = [
-    { id: 'hub', label: 'Hub', icon: BrainCircuit, image: null },
+    { id: 'hub', label: 'Hub', icon: BrainCircuit, image: null, color: 'text-emerald-400' },
     { id: 'workout', label: 'Weight Training', icon: Dumbbell, image: '/weight_training_portal_1786600262335.jpg', color: 'text-indigo-400' },
     { id: 'cardio', label: 'Cardio', icon: Flame, image: '/cardio_portal_1786600827157.jpg', color: 'text-rose-400' },
     { id: 'nutrition', label: 'Nutrition', icon: Apple, image: '/nutrition_portal_1786600857872.jpg', color: 'text-emerald-400' },
-    { id: 'yoga', label: 'Yoga Studio', icon: Sparkles, image: '/yoga_ai_portal_1786601101378.jpg', color: 'text-violet-400' },
-    { id: 'profile', label: 'Profile', icon: Trophy, image: '/profile_portal_1786602132695.jpg', color: 'text-amber-400' }
+    { id: 'yoga', label: 'Yoga & Zumba', icon: Sparkles, image: '/yoga_ai_portal_1786601101378.jpg', color: 'text-violet-400' },
+    { id: 'profile', label: 'Profile', icon: Trophy, image: '/profile_portal_1786602132695.jpg', color: 'text-amber-400' },
   ] as const;
 
   return (
-    <div className="w-full flex flex-col animate-fade-in-up min-h-screen pb-safe">
-      {/* Top Navigation when not in Hub */}
+    <div className="w-full flex flex-col animate-fade-in-up min-h-screen pb-28">
+      {/* Top Navigation when inside a sub-module */}
       {activeTab !== 'hub' && (
-        <div className="sticky top-0 z-50 w-full bg-[var(--bg-glass)] backdrop-blur-2xl border-b border-[var(--border-subtle)] px-2 py-3 md:px-4 md:py-4 shadow-sm pt-safe">
-          <div className="flex items-center gap-2 md:gap-3 overflow-x-auto snap-x no-scrollbar pb-1 max-w-6xl mx-auto">
+        <div className="sticky top-14 sm:top-16 z-30 w-full bg-[var(--bg-glass-elevated)] backdrop-blur-2xl border-b border-[var(--border-subtle)] px-2 py-2.5 md:px-4 md:py-3 rounded-2xl mb-4 shadow-sm">
+          <div className="flex items-center gap-2 md:gap-3 overflow-x-auto snap-x no-scrollbar max-w-6xl mx-auto">
             <button
               onClick={() => handleTabChange('hub')}
-              className="flex-shrink-0 snap-start flex items-center justify-center w-12 h-12 md:w-14 md:h-14 rounded-2xl bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-1)] transition-colors"
+              className="flex-shrink-0 snap-start flex items-center justify-center w-11 h-11 md:w-12 md:h-12 rounded-2xl bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-1)] transition-colors"
+              title="Back to Athlete Hub"
             >
-              <ArrowLeft className="w-5 h-5 md:w-6 md:h-6" />
+              <ArrowLeft className="w-5 h-5" />
             </button>
-            
-            {portals.filter(p => p.id !== 'hub').map(portal => (
-              <button
-                key={portal.id}
-                onClick={() => handleTabChange(portal.id as TabType)}
-                className={`flex-shrink-0 snap-start relative overflow-hidden rounded-2xl border transition-all duration-300 w-32 md:w-40 h-12 md:h-14 flex items-center px-3 ${
-                  activeTab === portal.id 
-                    ? 'border-[var(--text-primary)] ring-2 ring-[var(--text-primary)]/20' 
-                    : 'border-[var(--border-subtle)] opacity-70 hover:opacity-100'
-                }`}
-              >
-                <div 
-                  className="absolute inset-0 bg-cover bg-center opacity-30"
-                  style={{ backgroundImage: `url('${portal.image}')` }}
-                />
-                <div className="absolute inset-0 bg-gradient-to-r from-black/80 to-black/20" />
-                <div className="relative z-10 flex items-center gap-2">
-                  <portal.icon className={`w-4 h-4 md:w-5 md:h-5 ${portal.color}`} />
-                  <span className="text-[10px] md:text-xs font-bold text-[var(--text-primary)] tracking-wide truncate">{portal.label}</span>
-                </div>
-              </button>
-            ))}
+
+            {portals
+              .filter((p) => p.id !== 'hub')
+              .map((portal) => (
+                <button
+                  key={portal.id}
+                  onClick={() => handleTabChange(portal.id as TabType)}
+                  className={`flex-shrink-0 snap-start relative overflow-hidden rounded-2xl border transition-all duration-300 w-32 md:w-40 h-11 md:h-12 flex items-center px-3 ${
+                    activeTab === portal.id
+                      ? 'border-emerald-400 ring-2 ring-emerald-500/30 shadow-lg'
+                      : 'border-[var(--border-subtle)] opacity-80 hover:opacity-100'
+                  }`}
+                >
+                  <div
+                    className="absolute inset-0 bg-cover bg-center"
+                    style={{ backgroundImage: `url('${portal.image}')` }}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/65 to-black/40" />
+                  <div className="relative z-10 flex items-center gap-2">
+                    <portal.icon className={`w-4 h-4 ${portal.color}`} />
+                    <span className="text-[11px] md:text-xs font-bold text-white tracking-wide truncate">
+                      {portal.label}
+                    </span>
+                  </div>
+                </button>
+              ))}
           </div>
         </div>
       )}
@@ -97,160 +137,192 @@ export const ClientDashboardLayout: React.FC<ClientDashboardLayoutProps> = ({ cl
         {activeTab === 'hub' && (
           <div className="animate-scale-in">
             {/* Header for Hub */}
-            <div className="text-center mb-10 px-4 mt-8 md:mt-12">
-              <h1 className="text-4xl md:text-5xl font-black text-[var(--text-primary)] tracking-tight mb-3">
+            <div className="text-center mb-8 px-4 mt-4 md:mt-8">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold mb-3">
+                <Flame className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+                <span>{currentStreak} Day Active Streak</span>
+              </div>
+              <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-[var(--text-primary)] tracking-tight mb-2">
                 Welcome back, {client.name.split(' ')[0]}
               </h1>
-              <p className="text-sm md:text-lg text-[var(--text-secondary)] font-medium">
-                Select a module to continue your training
+              <p className="text-sm md:text-base text-[var(--text-secondary)] font-medium">
+                {client.fitnessGoal || 'Select a module to continue your training'}
               </p>
             </div>
-            
-            {/* Weekly Summary */}
-            <div className="max-w-6xl mx-auto px-4 mb-6">
-              <div className="glass-card-interactive p-6 rounded-[2rem] border border-[var(--border-subtle)] flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 flex items-center justify-center text-emerald-400">
-                    <Flame className="w-6 h-6" />
+
+            {/* Weekly Telemetry Summary */}
+            <div className="max-w-6xl mx-auto px-2 sm:px-4 mb-6">
+              <div className="glass-card-elevated p-5 sm:p-6 rounded-[2rem] border border-[var(--border-medium)] flex flex-col lg:flex-row items-center justify-between gap-5">
+                <div className="flex items-center gap-4 w-full lg:w-auto">
+                  <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center text-emerald-500 dark:text-emerald-400 shrink-0">
+                    <Flame className="w-6 h-6 animate-flame" />
                   </div>
-                  <div>
-                    <h3 className="text-xl font-bold text-[var(--text-primary)]">Weekly Summary</h3>
-                    <p className="text-sm text-[var(--text-secondary)]">Your progress this week</p>
+                  <div className="flex-1">
+                    <h3 className="text-lg sm:text-xl font-bold text-[var(--text-primary)]">Weekly Telemetry</h3>
+                    <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
+                      {client.coachName ? `Synced with ${client.coachName}` : '7-day live adherence & volume'}
+                    </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-6">
+
+                {client.compliance?.weeklyHistory && client.compliance.weeklyHistory.length > 0 && (
+                  <ComplianceBadge
+                    score={client.compliance.score}
+                    tier={client.compliance.tier}
+                    weeklyHistory={client.compliance.weeklyHistory}
+                    showDetails
+                    size="sm"
+                  />
+                )}
+
+                <div className="flex items-center gap-6 sm:gap-8 w-full lg:w-auto justify-around lg:justify-end">
                   <div className="text-center">
-                    <p className="text-2xl font-black text-[var(--text-primary)]">3</p>
-                    <p className="text-xs font-medium text-[var(--text-secondary)] uppercase tracking-wider">Days Logged</p>
+                    <p className="text-2xl font-black font-mono text-[var(--text-primary)]">{loggedDays}</p>
+                    <p className="text-[11px] font-semibold text-[var(--text-secondary)] uppercase tracking-wider">Days Logged</p>
                   </div>
                   <div className="w-px h-10 bg-[var(--border-subtle)]" />
                   <div className="text-center">
-                    <p className="text-2xl font-black text-[var(--text-primary)]">450</p>
-                    <p className="text-xs font-medium text-[var(--text-secondary)] uppercase tracking-wider">Kcal Burned</p>
+                    <p className="text-2xl font-black font-mono text-[var(--text-primary)]">{totalKm} km</p>
+                    <p className="text-[11px] font-semibold text-[var(--text-secondary)] uppercase tracking-wider">Cardio Dist</p>
+                  </div>
+                  <div className="w-px h-10 bg-[var(--border-subtle)]" />
+                  <div className="text-center">
+                    <p className="text-2xl font-black font-mono text-[var(--text-primary)]">{estimatedKcal}</p>
+                    <p className="text-[11px] font-semibold text-[var(--text-secondary)] uppercase tracking-wider">Est. Kcal</p>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 p-4 w-full max-w-6xl mx-auto">
-              
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 px-2 sm:px-4 w-full max-w-6xl mx-auto">
               {/* Weight Training */}
-              <button 
-                onClick={() => handleTabChange('workout')} 
+              <button
+                onClick={() => handleTabChange('workout')}
                 className="group text-left p-5 md:p-8 rounded-[2rem] relative overflow-hidden transition-all duration-300 glass-card-interactive md:col-span-2 min-h-[200px] md:min-h-[240px] flex flex-col justify-end border border-[var(--border-subtle)]"
               >
-                <div 
-                  className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-40 group-hover:opacity-60 transition-opacity duration-500" 
-                  style={{ backgroundImage: `url('/weight_training_portal_1786600262335.jpg')` }} 
+                <div
+                  className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-75 group-hover:opacity-90 group-hover:scale-105 transition-all duration-700"
+                  style={{ backgroundImage: `url('/weight_training_portal_1786600262335.jpg')` }}
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
-                <div className="absolute top-4 right-4 md:top-6 md:right-6 p-2.5 md:p-4 bg-[var(--bg-glass)] rounded-xl md:rounded-2xl border border-[var(--border-subtle)] shadow-xl backdrop-blur-xl group-hover:scale-110 transition-transform duration-500">
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/15" />
+                <div className="animate-float-slow absolute top-4 right-4 md:top-6 md:right-6 p-2.5 md:p-4 bg-black/40 rounded-xl md:rounded-2xl border border-white/15 shadow-xl backdrop-blur-xl group-hover:scale-110 transition-transform duration-500">
                   <Dumbbell className="w-5 h-5 md:w-8 md:h-8 text-indigo-400" />
                 </div>
                 <div className="relative z-10 pr-12 md:pr-0">
-                  <h3 className="text-2xl md:text-3xl font-black text-[var(--text-primary)] mb-1.5 md:mb-2 tracking-tight">Weight Training</h3>
-                  <p className="text-[var(--text-primary)]/80 font-medium text-xs md:text-lg max-w-sm line-clamp-2 md:line-clamp-none">Track heavy lifts, progressive overload, and build serious muscle mass.</p>
+                  <h3 className="text-2xl md:text-3xl font-black text-white mb-1.5 md:mb-2 tracking-tight">Weight Training</h3>
+                  <p className="text-white/85 font-medium text-xs md:text-base max-w-sm line-clamp-2 md:line-clamp-none">
+                    Track heavy lifts, voice debriefs, and progressive overload.
+                  </p>
                 </div>
               </button>
 
               {/* Cardio & Movement */}
-              <button 
-                onClick={() => handleTabChange('cardio')} 
+              <button
+                onClick={() => handleTabChange('cardio')}
                 className="group text-left p-5 md:p-8 rounded-[2rem] relative overflow-hidden transition-all duration-300 glass-card-interactive min-h-[200px] md:min-h-[240px] flex flex-col justify-end border border-[var(--border-subtle)]"
               >
-                <div 
-                  className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-40 group-hover:opacity-60 transition-opacity duration-500" 
-                  style={{ backgroundImage: `url('/cardio_portal_1786600827157.jpg')` }} 
+                <div
+                  className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-75 group-hover:opacity-90 group-hover:scale-105 transition-all duration-700"
+                  style={{ backgroundImage: `url('/cardio_portal_1786600827157.jpg')` }}
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
-                <div className="absolute top-4 right-4 md:top-6 md:right-6 p-2.5 md:p-4 bg-[var(--bg-glass)] rounded-xl md:rounded-2xl border border-[var(--border-subtle)] shadow-xl backdrop-blur-xl group-hover:scale-110 transition-transform duration-500">
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/15" />
+                <div className="animate-float-reverse absolute top-4 right-4 md:top-6 md:right-6 p-2.5 md:p-4 bg-black/40 rounded-xl md:rounded-2xl border border-white/15 shadow-xl backdrop-blur-xl group-hover:scale-110 transition-transform duration-500">
                   <Flame className="w-5 h-5 md:w-8 md:h-8 text-rose-400" />
                 </div>
                 <div className="relative z-10 pr-12 md:pr-0">
-                  <h3 className="text-xl md:text-2xl font-bold text-[var(--text-primary)] mb-1.5 md:mb-2 tracking-tight">Cardio & Movement</h3>
-                  <p className="text-[var(--text-primary)]/80 font-medium text-xs md:text-base line-clamp-2 md:line-clamp-none">Heart rate, conditioning, and endurance work.</p>
+                  <h3 className="text-xl md:text-2xl font-bold text-white mb-1.5 md:mb-2 tracking-tight">Cardio &amp; Movement</h3>
+                  <p className="text-white/85 font-medium text-xs md:text-base line-clamp-2 md:line-clamp-none">
+                    Heart rate, incline tread, and conditioning logs.
+                  </p>
                 </div>
               </button>
 
               {/* Nutrition & Macros */}
-              <button 
-                onClick={() => handleTabChange('nutrition')} 
+              <button
+                onClick={() => handleTabChange('nutrition')}
                 className="group text-left p-5 md:p-8 rounded-[2rem] relative overflow-hidden transition-all duration-300 glass-card-interactive min-h-[200px] md:min-h-[240px] flex flex-col justify-end border border-[var(--border-subtle)]"
               >
-                <div 
-                  className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-40 group-hover:opacity-60 transition-opacity duration-500" 
-                  style={{ backgroundImage: `url('/nutrition_portal_1786600857872.jpg')` }} 
+                <div
+                  className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-75 group-hover:opacity-90 group-hover:scale-105 transition-all duration-700"
+                  style={{ backgroundImage: `url('/nutrition_portal_1786600857872.jpg')` }}
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
-                <div className="absolute top-4 right-4 md:top-6 md:right-6 p-2.5 md:p-4 bg-[var(--bg-glass)] rounded-xl md:rounded-2xl border border-[var(--border-subtle)] shadow-xl backdrop-blur-xl group-hover:scale-110 transition-transform duration-500">
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/15" />
+                <div className="animate-float-slow absolute top-4 right-4 md:top-6 md:right-6 p-2.5 md:p-4 bg-black/40 rounded-xl md:rounded-2xl border border-white/15 shadow-xl backdrop-blur-xl group-hover:scale-110 transition-transform duration-500">
                   <Apple className="w-5 h-5 md:w-8 md:h-8 text-emerald-400" />
                 </div>
                 <div className="relative z-10 pr-12 md:pr-0">
-                  <h3 className="text-xl md:text-2xl font-bold text-[var(--text-primary)] mb-1.5 md:mb-2 tracking-tight">Nutrition & Macros</h3>
-                  <p className="text-[var(--text-primary)]/80 font-medium text-xs md:text-base line-clamp-2 md:line-clamp-none">Fuel your body. Track calories, protein, and daily habits.</p>
+                  <h3 className="text-xl md:text-2xl font-bold text-white mb-1.5 md:mb-2 tracking-tight">Nutrition &amp; Macros</h3>
+                  <p className="text-white/85 font-medium text-xs md:text-base line-clamp-2 md:line-clamp-none">
+                    Fuel your body. Track meals, protein, and calories.
+                  </p>
                 </div>
               </button>
 
-              {/* Yoga & AI Pose Coach */}
-              <button 
-                onClick={() => handleTabChange('yoga')} 
+              {/* Yoga, AI Pose Coach & Zumba */}
+              <button
+                onClick={() => handleTabChange('yoga')}
                 className="group text-left p-5 md:p-8 rounded-[2rem] relative overflow-hidden transition-all duration-300 glass-card-interactive md:col-span-2 min-h-[200px] md:min-h-[240px] flex flex-col justify-end border border-[var(--border-subtle)]"
               >
-                <div 
-                  className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-40 group-hover:opacity-60 transition-opacity duration-500" 
-                  style={{ backgroundImage: `url('/yoga_ai_portal_1786601101378.jpg')` }} 
+                <div
+                  className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-75 group-hover:opacity-90 group-hover:scale-105 transition-all duration-700"
+                  style={{ backgroundImage: `url('/yoga_ai_portal_1786601101378.jpg')` }}
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
-                
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/15" />
+
                 <div className="absolute top-4 right-4 md:top-6 md:right-6 flex gap-2 md:gap-3">
-                  <div className="p-2.5 md:p-4 bg-[var(--bg-glass)] rounded-xl md:rounded-2xl border border-[var(--border-subtle)] shadow-xl backdrop-blur-xl group-hover:-translate-y-1 transition-transform duration-500 hidden sm:block">
+                  <div className="animate-float-slow p-2.5 md:p-4 bg-black/40 rounded-xl md:rounded-2xl border border-white/15 shadow-xl backdrop-blur-xl hidden sm:block">
                     <Sparkles className="w-5 h-5 md:w-8 md:h-8 text-cyan-400" />
                   </div>
-                  <div className="p-2.5 md:p-4 bg-[var(--bg-glass)] rounded-xl md:rounded-2xl border border-[var(--border-subtle)] shadow-xl backdrop-blur-xl group-hover:translate-y-1 transition-transform duration-500">
+                  <div className="animate-float-reverse p-2.5 md:p-4 bg-black/40 rounded-xl md:rounded-2xl border border-white/15 shadow-xl backdrop-blur-xl">
                     <BrainCircuit className="w-5 h-5 md:w-8 md:h-8 text-violet-400" />
                   </div>
                 </div>
-                
+
                 <div className="relative z-10 pr-12 md:pr-0">
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-2 md:gap-3 mb-1.5 md:mb-2 items-start">
-                    <h3 className="text-2xl md:text-3xl font-black text-[var(--text-primary)] tracking-tight">Yoga Studio</h3>
-                    <span className="px-2.5 py-0.5 md:px-3 md:py-1 bg-violet-500/20 text-violet-300 rounded-full text-[10px] md:text-xs font-bold uppercase tracking-wider border border-violet-500/30 whitespace-nowrap">AI Coach</span>
+                  <div className="flex flex-wrap items-center gap-2 md:gap-3 mb-1.5 md:mb-2">
+                    <h3 className="text-2xl md:text-3xl font-black text-white tracking-tight">Mind &amp; Body Studio</h3>
+                    <span className="px-2.5 py-0.5 md:px-3 md:py-1 bg-violet-500/30 text-violet-200 rounded-full text-[10px] md:text-xs font-bold uppercase tracking-wider border border-violet-400/40 whitespace-nowrap">
+                      AI Pose + Zumba
+                    </span>
                   </div>
-                  <p className="text-[var(--text-primary)]/80 font-medium text-xs md:text-lg max-w-sm line-clamp-2 md:line-clamp-none">Real-time pose correction and guided flows powered by advanced computer vision.</p>
+                  <p className="text-white/85 font-medium text-xs md:text-base max-w-md line-clamp-2 md:line-clamp-none">
+                    Real-time MoveNet Thunder posture alignment, meditation, and live Zumba booking.
+                  </p>
                 </div>
               </button>
 
               {/* Athlete Profile & History */}
-              <button 
-                onClick={() => handleTabChange('profile')} 
+              <button
+                onClick={() => handleTabChange('profile')}
                 className="group text-left p-5 md:p-8 rounded-[2rem] relative overflow-hidden transition-all duration-300 glass-card-interactive lg:col-span-3 min-h-[160px] md:min-h-[200px] flex flex-col justify-end border border-[var(--border-subtle)]"
               >
-                <div 
-                  className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-40 group-hover:opacity-60 transition-opacity duration-500" 
-                  style={{ backgroundImage: `url('/profile_portal_1786602132695.jpg')` }} 
+                <div
+                  className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-75 group-hover:opacity-90 group-hover:scale-105 transition-all duration-700"
+                  style={{ backgroundImage: `url('/profile_portal_1786602132695.jpg')` }}
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
-                <div className="absolute right-4 top-1/2 -translate-y-1/2 p-4 md:p-6 bg-[var(--bg-glass)] rounded-2xl md:rounded-[2rem] border border-[var(--border-subtle)] shadow-xl backdrop-blur-xl group-hover:scale-110 transition-transform duration-500 hidden sm:block">
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/15" />
+                <div className="animate-float-slow absolute right-4 top-1/2 -translate-y-1/2 p-4 md:p-6 bg-black/40 rounded-2xl md:rounded-[2rem] border border-white/15 shadow-xl backdrop-blur-xl hidden sm:block">
                   <Trophy className="w-8 h-8 md:w-12 md:h-12 text-amber-400" />
                 </div>
                 <div className="relative z-10 flex items-center justify-between">
                   <div className="pr-12 md:pr-32">
-                    <h3 className="text-2xl md:text-3xl font-black text-[var(--text-primary)] mb-1.5 md:mb-2 tracking-tight">Athlete Profile</h3>
-                    <p className="text-[var(--text-primary)]/80 font-medium text-xs md:text-lg max-w-2xl line-clamp-2 md:line-clamp-none">View past performance, analyze trends, and manage your personal details.</p>
+                    <h3 className="text-2xl md:text-3xl font-black text-white mb-1.5 md:mb-2 tracking-tight">Athlete Profile</h3>
+                    <p className="text-white/85 font-medium text-xs md:text-base max-w-2xl line-clamp-2 md:line-clamp-none">
+                      View Trophy Room, total lifting volume, nutrition gallery, and log history.
+                    </p>
                   </div>
                   <ChevronRight className="w-6 h-6 md:w-8 md:h-8 text-amber-400 group-hover:translate-x-2 transition-transform duration-300 sm:hidden absolute right-0" />
                 </div>
               </button>
-
             </div>
           </div>
         )}
-        
+
         <div className="max-w-7xl mx-auto md:px-4">
-          {activeTab === 'workout' && <ClientDailyLogger client={client} />}
-          {activeTab === 'cardio' && <ClientCardioDashboard client={client} />}
-          {activeTab === 'nutrition' && <ClientNutritionDashboard client={client} />}
-          {activeTab === 'yoga' && <YogaStudio />}
+          {activeTab === 'workout' && <ClientDailyLogger client={client} onLogSaved={onLogSaved} />}
+          {activeTab === 'cardio' && <ClientCardioDashboard client={client} onLogSaved={onLogSaved} />}
+          {activeTab === 'nutrition' && <ClientNutritionDashboard client={client} onLogSaved={onLogSaved} />}
+          {activeTab === 'yoga' && <YogaStudio onCompleteSession={handleCompleteSession} />}
           {activeTab === 'profile' && (
             <div className="space-y-6">
               <AthleteProfile client={client} />
@@ -259,7 +331,9 @@ export const ClientDashboardLayout: React.FC<ClientDashboardLayoutProps> = ({ cl
           )}
         </div>
       </div>
+
+      {/* Persistent Floating Command Dock & Rest Timer */}
+      <FloatingWorkoutDock activeTab={activeTab} onSelectTab={handleTabChange} />
     </div>
   );
 };
-

@@ -8,7 +8,8 @@ import { hashPassword, verifyPassword, generateCoachCode } from '../utils/securi
 const router = Router();
 
 // Ensure avatars upload directory exists
-const avatarsDir = path.join(process.cwd(), 'uploads', 'avatars');
+const uploadBaseDir = process.env.UPLOADS_DIR || path.join(process.cwd(), 'uploads');
+const avatarsDir = path.join(uploadBaseDir, 'avatars');
 if (!fs.existsSync(avatarsDir)) {
   fs.mkdirSync(avatarsDir, { recursive: true });
 }
@@ -226,6 +227,48 @@ router.post('/join-coach', async (req: Request, res: Response) => {
       message: `Successfully connected to coach ${coach.name}!`,
       user: sanitizeUser(updatedClient),
       coach: sanitizeUser(coach),
+    });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// GET /api/auth/export-data/:userId - GDPR Article 20 Right to Data Portability
+router.get('/export-data/:userId', async (req: Request, res: Response) => {
+  try {
+    const { userId } = req.params;
+    const user = DurableStore.findUserById(userId);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'Account not found.' });
+    }
+
+    const logs = DurableStore.findLogsByClient(userId);
+    const exportPayload = {
+      exportedAt: new Date().toISOString(),
+      standard: 'GDPR Article 20 Portable Export',
+      profile: sanitizeUser(user),
+      dailyLogs: logs,
+    };
+
+    res.setHeader('Content-Type', 'application/json');
+    res.setHeader('Content-Disposition', `attachment; filename="aurafit-export-${userId}.json"`);
+    return res.send(JSON.stringify(exportPayload, null, 2));
+  } catch (error: any) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// DELETE /api/auth/account/:userId - GDPR Article 17 Right to Erasure
+router.delete('/account/:userId', async (req: Request, res: Response) => {
+  try {
+    const { userId } = req.params;
+    const deleted = DurableStore.deleteUser(userId);
+    if (!deleted) {
+      return res.status(404).json({ success: false, message: 'Account not found.' });
+    }
+    return res.json({
+      success: true,
+      message: 'Account and associated fitness history permanently deleted.',
     });
   } catch (error: any) {
     return res.status(500).json({ success: false, message: error.message });

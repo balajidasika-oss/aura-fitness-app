@@ -32,6 +32,7 @@ import { fetchClientDetail, sendCoachCheer } from '../../services/api';
 import { StoryPreviewModal } from './StoryPreviewModal';
 import { ClientDetailDrawer } from './ClientDetailDrawer';
 import { speakDailyVoiceFeedback, generateDailyVoiceScript, soundFx } from '../../utils/audio';
+import { useToast } from '../../context/ToastContext';
 
 interface CoachDashboardProps {
   coachUser?: IUser;
@@ -48,6 +49,7 @@ export const CoachDashboard: React.FC<CoachDashboardProps> = ({
   onRefreshRoster,
   isLoading,
 }) => {
+  const { showToast } = useToast();
   const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
   const [clientLogsMap, setClientLogsMap] = useState<{ [clientId: string]: IDailyLog[] }>({});
   const [activeTab, setActiveTab] = useState<'feed' | 'athletes'>('feed');
@@ -115,10 +117,11 @@ export const CoachDashboard: React.FC<CoachDashboardProps> = ({
       soundFx.playCheerSound();
       await sendCoachCheer(clientId, logId, emoji, defaultMsg);
       setCheerSuccessLogId(logId);
+      showToast('Coach cheer sent to athlete!', 'success');
       refreshAction();
       setTimeout(() => setCheerSuccessLogId(null), 2500);
     } catch (err) {
-      alert('Failed to send cheer');
+      showToast('Failed to send cheer', 'error');
     }
   };
 
@@ -159,7 +162,7 @@ export const CoachDashboard: React.FC<CoachDashboardProps> = ({
       setPlayingAudioUrl(url);
       audio.onended = () => setPlayingAudioUrl(null);
       audio.onerror = () => {
-        alert('Could not play voice note audio');
+        showToast('Could not play voice note audio', 'error');
         setPlayingAudioUrl(null);
       };
     }
@@ -344,7 +347,7 @@ export const CoachDashboard: React.FC<CoachDashboardProps> = ({
                     <img
                       src={client.avatarUrl}
                       alt={client.name}
-                      className="w-13 h-13 rounded-full object-cover border-2 border-[var(--bg-void)]"
+                      className="w-14 h-14 rounded-full object-cover border-2 border-[var(--bg-void)]"
                     />
                   </div>
                   <div className="flex items-center gap-0.5 mt-1">
@@ -442,7 +445,7 @@ export const CoachDashboard: React.FC<CoachDashboardProps> = ({
                           className="w-full h-full object-cover"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent pointer-events-none" />
-                        <div className="absolute top-2.5 left-2.5 glass-card text-[var(--text-primary)] text-[10px] font-bold tracking-tight px-2.5 py-0.5 rounded-full">
+                        <div className="absolute top-2.5 left-2.5 bg-black/60 backdrop-blur-md text-white border border-white/15 text-[10px] font-bold tracking-tight px-2.5 py-1 rounded-full">
                           📸 Session Selfie Logged
                         </div>
                       </div>

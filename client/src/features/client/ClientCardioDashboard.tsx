@@ -4,6 +4,8 @@ import { IClientUser, CardioActivityType, ICardioLog } from '../../types';
 import { submitDailyLog, fetchTodayLog } from '../../services/api';
 import confetti from 'canvas-confetti';
 import { soundFx } from '../../utils/audio';
+import { getLocalTodayStr } from '../../utils/date';
+import { useToast } from '../../context/ToastContext';
 
 interface ClientCardioDashboardProps {
   client: IClientUser;
@@ -11,16 +13,15 @@ interface ClientCardioDashboardProps {
 }
 
 export const ClientCardioDashboard: React.FC<ClientCardioDashboardProps> = ({ client, onLogSaved }) => {
-  const [selectedDate, setSelectedDate] = useState<string>(
-    new Date().toISOString().split('T')[0]
-  );
+  const { showToast } = useToast();
+  const [selectedDate, setSelectedDate] = useState<string>(getLocalTodayStr());
   const [cardioType, setCardioType] = useState<CardioActivityType>('incline_walk');
-  const [cardioDistanceKm, setCardioDistanceKm] = useState<number>(4.2);
-  const [cardioDurationMins, setCardioDurationMins] = useState<number>(35);
-  const [inclinePercentage, setInclinePercentage] = useState<number>(12);
-  const [stairmasterFloors, setStairmasterFloors] = useState<number>(85);
-  const [stairmasterLevel, setStairmasterLevel] = useState<number>(8);
-  const [heartRateAvg, setHeartRateAvg] = useState<number>(140);
+  const [cardioDistanceKm, setCardioDistanceKm] = useState<number>(0);
+  const [cardioDurationMins, setCardioDurationMins] = useState<number>(0);
+  const [inclinePercentage, setInclinePercentage] = useState<number>(0);
+  const [stairmasterFloors, setStairmasterFloors] = useState<number>(0);
+  const [stairmasterLevel, setStairmasterLevel] = useState<number>(1);
+  const [heartRateAvg, setHeartRateAvg] = useState<number>(0);
   
   const calculatedCalories = Math.round(
     cardioType === 'stairmaster'
@@ -57,7 +58,21 @@ export const ClientCardioDashboard: React.FC<ClientCardioDashboardProps> = ({ cl
             setStairmasterFloors(cardio.stairmasterFloors || 0);
             setStairmasterLevel(cardio.stairmasterLevel || 0);
             setHeartRateAvg(cardio.heartRateAvg || 0);
+          } else {
+            setCardioDistanceKm(0);
+            setCardioDurationMins(0);
+            setInclinePercentage(0);
+            setStairmasterFloors(0);
+            setStairmasterLevel(1);
+            setHeartRateAvg(0);
           }
+        } else {
+          setCardioDistanceKm(0);
+          setCardioDurationMins(0);
+          setInclinePercentage(0);
+          setStairmasterFloors(0);
+          setStairmasterLevel(1);
+          setHeartRateAvg(0);
         }
       } catch (err) {
         console.error('Failed to load log', err);
@@ -82,7 +97,10 @@ export const ClientCardioDashboard: React.FC<ClientCardioDashboardProps> = ({ cl
         activityType: cardioType,
         distanceKm: cardioDistanceKm,
         durationMinutes: cardioDurationMins,
-        pace: cardioDistanceKm > 0 ? `${(cardioDurationMins / cardioDistanceKm).toFixed(1)} min/km` : '',
+        pace:
+          cardioDistanceKm > 0 && cardioDurationMins > 0
+            ? `${(cardioDurationMins / cardioDistanceKm).toFixed(1)} min/km`
+            : '',
         inclinePercentage,
         stairmasterFloors,
         stairmasterLevel,
@@ -95,6 +113,7 @@ export const ClientCardioDashboard: React.FC<ClientCardioDashboardProps> = ({ cl
 
       soundFx.playCheerSound();
       setSaveSuccess(true);
+      showToast('Cardio conditioning synced!', 'success');
       confetti({
         particleCount: 80,
         spread: 60,
@@ -107,7 +126,7 @@ export const ClientCardioDashboard: React.FC<ClientCardioDashboardProps> = ({ cl
       setTimeout(() => setSaveSuccess(false), 4000);
     } catch (err: any) {
       console.error('Failed to submit cardio log', err);
-      alert(err.message || 'Error saving cardio log');
+      showToast(err.message || 'Error saving cardio log', 'error');
     } finally {
       setIsSubmitting(false);
     }
@@ -258,7 +277,8 @@ export const ClientCardioDashboard: React.FC<ClientCardioDashboardProps> = ({ cl
                   <input
                     type="number"
                     step="0.1"
-                    value={cardioDistanceKm}
+                    placeholder="0.0"
+                    value={cardioDistanceKm || ''}
                     onChange={(e) => setCardioDistanceKm(parseFloat(e.target.value) || 0)}
                     className="w-full bg-[var(--bg-surface-1)] border border-[var(--border-subtle)] rounded-xl px-3 py-2.5 text-xs text-[var(--text-primary)] font-bold focus:outline-none focus:border-cyan-400 transition-colors"
                   />
@@ -267,7 +287,8 @@ export const ClientCardioDashboard: React.FC<ClientCardioDashboardProps> = ({ cl
                   <label className="text-[10px] font-bold text-[var(--text-secondary)] block mb-1.5 uppercase tracking-wider">Duration (min)</label>
                   <input
                     type="number"
-                    value={cardioDurationMins}
+                    placeholder="0"
+                    value={cardioDurationMins || ''}
                     onChange={(e) => setCardioDurationMins(parseInt(e.target.value, 10) || 0)}
                     className="w-full bg-[var(--bg-surface-1)] border border-[var(--border-subtle)] rounded-xl px-3 py-2.5 text-xs text-[var(--text-primary)] font-bold focus:outline-none focus:border-cyan-400 transition-colors"
                   />
@@ -308,7 +329,8 @@ export const ClientCardioDashboard: React.FC<ClientCardioDashboardProps> = ({ cl
                 <input
                   type="number"
                   step="0.1"
-                  value={cardioDistanceKm}
+                  placeholder="0.0"
+                  value={cardioDistanceKm || ''}
                   onChange={(e) => setCardioDistanceKm(parseFloat(e.target.value) || 0)}
                   className="w-full bg-[var(--bg-surface-1)] border border-[var(--border-subtle)] rounded-xl px-3 py-2.5 text-xs text-[var(--text-primary)] font-bold focus:outline-none focus:border-cyan-400 transition-colors"
                 />
@@ -317,7 +339,8 @@ export const ClientCardioDashboard: React.FC<ClientCardioDashboardProps> = ({ cl
                 <label className="text-[10px] font-bold text-[var(--text-secondary)] block mb-1.5 uppercase tracking-wider">Duration (min)</label>
                 <input
                   type="number"
-                  value={cardioDurationMins}
+                  placeholder="0"
+                  value={cardioDurationMins || ''}
                   onChange={(e) => setCardioDurationMins(parseInt(e.target.value, 10) || 0)}
                   className="w-full bg-[var(--bg-surface-1)] border border-[var(--border-subtle)] rounded-xl px-3 py-2.5 text-xs text-[var(--text-primary)] font-bold focus:outline-none focus:border-cyan-400 transition-colors"
                 />
@@ -329,7 +352,8 @@ export const ClientCardioDashboard: React.FC<ClientCardioDashboardProps> = ({ cl
             <label className="text-[10px] font-bold text-[var(--text-secondary)] block mb-1.5 uppercase tracking-wider">Avg Heart Rate (bpm)</label>
             <input
               type="number"
-              value={heartRateAvg}
+              placeholder="0"
+              value={heartRateAvg || ''}
               onChange={(e) => setHeartRateAvg(parseInt(e.target.value, 10) || 0)}
               className="w-full bg-[var(--bg-surface-1)] border border-[var(--border-subtle)] rounded-xl px-3 py-2.5 text-xs text-[var(--text-primary)] font-bold focus:outline-none focus:border-cyan-400 transition-colors"
             />

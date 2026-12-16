@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Download, Smartphone, Share, PlusSquare, X, Check, Sparkles } from 'lucide-react';
 import { soundFx } from '../utils/audio';
+import { AuraLogo } from './AuraLogo';
 
 interface PWAInstallPromptProps {
   isOpen?: boolean;
@@ -68,6 +69,7 @@ export const PWAInstallPrompt: React.FC<PWAInstallPromptProps> = ({
       const { outcome } = await deferredPrompt.userChoice;
       if (outcome === 'accepted') {
         setInstalledSuccessfully(true);
+        localStorage.setItem('pwa_installed', 'true');
         soundFx.playCheerSound();
         setTimeout(() => {
           setShowModal(false);
@@ -75,8 +77,6 @@ export const PWAInstallPrompt: React.FC<PWAInstallPromptProps> = ({
         }, 2000);
       }
       setDeferredPrompt(null);
-    } else {
-      alert("1-Tap Install is currently unavailable in this browser. To install the app, please tap your browser menu (⋮) and select 'Add to Home Screen' or 'Install App'.");
     }
   };
 
@@ -117,14 +117,12 @@ export const PWAInstallPrompt: React.FC<PWAInstallPromptProps> = ({
 
         {/* App Preview Card */}
         <div className="p-4 rounded-2xl surface-card flex items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-400 via-teal-500 to-indigo-600 flex items-center justify-center text-white font-bold text-2xl shadow-lg shadow-emerald-500/20">
-            ⚡
-          </div>
+          <AuraLogo size="lg" animated />
           <div className="flex-1">
             <div className="flex items-center gap-2">
               <span className="text-sm font-bold tracking-tight text-[var(--text-primary)]">Aura Fitness Coach</span>
               <span className="text-[11px] font-bold text-[var(--text-secondary)] bg-[var(--bg-surface-2)] px-2 py-0.5 rounded-full border border-[var(--border-subtle)]">
-                PWA v1.0
+                PWA v2.1
               </span>
             </div>
             <p className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">
@@ -172,23 +170,37 @@ export const PWAInstallPrompt: React.FC<PWAInstallPromptProps> = ({
           </div>
         )}
 
-        {/* State D: Android / Chrome 1-Click Install Button */}
+        {/* State D: Android / Desktop Chrome Install */}
         {!isIOS && !isStandalone && (
           <div className="space-y-3">
-            <button
-              type="button"
-              onClick={handleInstallClick}
-              className={`w-full py-3.5 rounded-2xl text-sm font-bold tracking-tight flex items-center justify-center gap-2 transition-all duration-300 shadow-lg ${
-                deferredPrompt
-                  ? 'btn-primary'
-                  : 'bg-[var(--bg-surface-1)] border border-[var(--border-subtle)] text-[var(--text-muted)] cursor-not-allowed'
-              }`}
-            >
-              <Download className="w-4 h-4" />
-              <span>{deferredPrompt ? '1-Tap Add to Home Screen' : 'Install via Browser Menu (⋮ > Install)'}</span>
-            </button>
+            {deferredPrompt ? (
+              <button
+                type="button"
+                onClick={handleInstallClick}
+                className="w-full py-3.5 rounded-2xl text-sm font-bold tracking-tight flex items-center justify-center gap-2 btn-primary transition-all duration-300 shadow-lg"
+              >
+                <Download className="w-4 h-4" />
+                <span>1-Tap Install App</span>
+              </button>
+            ) : (
+              <div className="space-y-3 p-4 rounded-2xl surface-card">
+                <div className="text-xs font-bold tracking-tight text-[var(--text-primary)] uppercase tracking-wider flex items-center gap-2">
+                  <span>🚀 How to Install:</span>
+                </div>
+                <ol className="space-y-2.5 text-xs text-[var(--text-secondary)]">
+                  <li className="flex items-start gap-2.5">
+                    <span className="w-5 h-5 rounded-full bg-[var(--bg-surface-2)] text-[var(--text-primary)] text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5 border border-[var(--border-subtle)]">1</span>
+                    <span className="leading-relaxed">Tap the browser menu <strong className="text-[var(--text-primary)] font-mono">⋮</strong> (top right in Chrome/Brave/Edge).</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span className="w-5 h-5 rounded-full bg-[var(--bg-surface-2)] text-[var(--text-primary)] text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5 border border-[var(--border-subtle)]">2</span>
+                    <span className="leading-relaxed">Tap <strong className="text-[var(--text-primary)]">"Install App"</strong> or <strong className="text-[var(--text-primary)]">"Add to Home Screen"</strong>.</span>
+                  </li>
+                </ol>
+              </div>
+            )}
             <p className="text-xs text-[var(--text-muted)] text-center font-medium leading-relaxed">
-              Works directly on Android Chrome, Samsung Internet, and Brave.
+              Fast, standalone &amp; works offline on mobile and desktop.
             </p>
           </div>
         )}

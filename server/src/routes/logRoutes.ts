@@ -55,11 +55,28 @@ const upload = multer({
   },
 });
 
+function getLocalYMD(date: Date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function safeJsonParse<T>(raw: unknown, fallback: T): T {
+  if (raw === undefined || raw === null) return fallback;
+  if (typeof raw !== 'string') return raw as T;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
 // GET /api/logs/today - Get today's log for active client
 router.get('/today', async (req: Request, res: Response) => {
   try {
     const clientId = req.query.clientId as string;
-    const date = (req.query.date as string) || new Date().toISOString().split('T')[0];
+    const date = (req.query.date as string) || getLocalYMD();
 
     if (!clientId) {
       return res.status(400).json({ success: false, message: 'clientId is required' });
@@ -84,7 +101,7 @@ router.get('/history/:clientId', async (req: Request, res: Response) => {
   }
 });
 
-// POST /api/logs - Submit or update daily log
+// POST /api/logs - Submit or partially update daily log without wiping other sections
 router.post(
   '/',
   upload.fields([
@@ -95,137 +112,186 @@ router.post(
   async (req: Request, res: Response) => {
     try {
       const clientId = req.body.clientId;
-      const date = req.body.date || new Date().toISOString().split('T')[0];
-      const notes = req.body.notes || '';
+      const date = req.body.date || getLocalYMD();
 
       if (!clientId) {
         return res.status(400).json({ success: false, message: 'clientId is required to submit a log' });
       }
-      
-      const isRestDay = req.body.isRestDay === 'true' || req.body.isRestDay === true;
 
-      // 1. Parse Muscle Groups & Strength Workout Data
-      let muscleGroups: any[] = [];
-      if (req.body.muscleGroups) {
-        try {
-          muscleGroups = typeof req.body.muscleGroups === 'string' ? JSON.parse(req.body.muscleGroups) : req.body.muscleGroups;
-        } catch {
-          muscleGroups = [];
-        }
-      }
-
-      let totalWorkoutReps = 0;
-      if (muscleGroups && muscleGroups.length > 0) {
-        totalWorkoutReps = muscleGroups.reduce((sum: number, mg: any) => sum + (Number(mg.totalMuscleReps) || 0), 0);
-      } else if (req.body.totalWorkoutReps) {
-        totalWorkoutReps = parseInt(req.body.totalWorkoutReps, 10) || 0;
-      }
-
-      const totalSessionDurationMinutes = parseInt(req.body.totalSessionDurationMinutes || req.body.workoutDuration, 10) || 45;
-
-      const workoutData = {
-        title: req.body.workoutTitle || 'Strength Session',
-        category: req.body.workoutCategory || 'push',
-        totalSessionDurationMinutes,
-        durationMinutes: totalSessionDurationMinutes,
-        intensity: req.body.workoutIntensity || 'high',
-        totalWorkoutReps,
-        muscleGroups,
-        targetMuscles: req.body.targetMuscles ? (typeof req.body.targetMuscles === 'string' ? JSON.parse(req.body.targetMuscles) : req.body.targetMuscles) : [],
-        summary: req.body.workoutSummary || '',
-      };
-
-      // 2. Parse Cardio Metrics
-      const cardioData = {
-        activityType: req.body.cardioType || 'running',
-        distanceKm: parseFloat(req.body.cardioDistanceKm) || 0,
-        durationMinutes: parseInt(req.body.cardioDurationMinutes, 10) || 0,
-        pace: req.body.cardioPace || '',
-        inclinePercentage: parseFloat(req.body.cardioIncline) || 0,
-        stairmasterFloors: parseInt(req.body.stairmasterFloors, 10) || 0,
-        stairmasterLevel: parseInt(req.body.stairmasterLevel, 10) || 0,
-        heartRateAvg: parseInt(req.body.cardioHeartRate, 10) || 0,
-        caloriesBurned: parseInt(req.body.cardioCalories, 10) || 0,
-      };
-
-      // 2.5 Parse Yoga Metrics
-      let yogaData = undefined;
-      if (req.body.yoga) {
-        try {
-          yogaData = typeof req.body.yoga === 'string' ? JSON.parse(req.body.yoga) : req.body.yoga;
-        } catch {
-          // ignore
-        }
-      }
-
-      // 3. Process Uploaded Files
+      const existingLog: any = DurableStore.findLogByClientAndDate(clientId, date);
       const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
 
-      let postWorkoutPhoto: string | undefined = req.body.postWorkoutPhoto || undefined;
+      const isRestDay =
+        'isRestDay' in req.body
+          ? req.body.isRestDay === 'true' || req.body.isRestDay === true
+          : Boolean(existingLog?.isRestDay);
+
+      const notes = 'notes' in req.body ? (req.body.notes || '') : (existingLog?.notes || '');
+
+      // 1. Workout Data (Parse nested `workout` JSON OR flat fields; preserve existing if not included in this request)
+      const hasWorkoutPayload =
+        req.body.workout !== undefined ||
+        req.body.muscleGroups !== undefined ||
+        req.body.workoutTitle !== undefined ||
+        req.body.totalWorkoutReps !== undefined;
+
+      let workoutData = existingLog?.workout;
+      if (hasWorkoutPayload) {
+        const parsedWorkout = safeJsonParse<any>(req.body.workout, {});
+        const muscleGroups =
+          req.body.muscleGroups !== undefined
+            ? safeJsonParse<any[]>(req.body.muscleGroups, [])
+            : Array.isArray(parsedWorkout.muscleGroups)
+            ? parsedWorkout.muscleGroups
+            : existingLog?.workout?.muscleGroups || [];
+
+        const totalWorkoutReps =
+          muscleGroups.length > 0
+            ? muscleGroups.reduce((sum: number, mg: any) => sum + (Number(mg.totalMuscleReps) || 0), 0)
+            : Number(parsedWorkout.totalWorkoutReps ?? req.body.totalWorkoutReps ?? 0);
+
+        const totalSessionDurationMinutes = Number(
+          parsedWorkout.totalSessionDurationMinutes ??
+            parsedWorkout.durationMinutes ??
+            req.body.totalSessionDurationMinutes ??
+            req.body.workoutDuration ??
+            0
+        );
+
+        const targetMuscles = req.body.targetMuscles
+          ? safeJsonParse<string[]>(req.body.targetMuscles, [])
+          : parsedWorkout.targetMuscles || [];
+
+        workoutData = {
+          title: parsedWorkout.title || req.body.workoutTitle || 'Strength Session',
+          category: parsedWorkout.category || req.body.workoutCategory || 'push',
+          totalSessionDurationMinutes,
+          durationMinutes: totalSessionDurationMinutes,
+          intensity: parsedWorkout.intensity || req.body.workoutIntensity || 'high',
+          totalWorkoutReps,
+          muscleGroups,
+          targetMuscles,
+          exercises: parsedWorkout.exercises || [],
+          exerciseDetails: parsedWorkout.exerciseDetails || [],
+          summary: parsedWorkout.summary || req.body.workoutSummary || '',
+        };
+      }
+
+      // 2. Cardio Metrics (Parse nested `cardio` JSON OR flat fields; preserve existing if omitted)
+      const hasCardioPayload =
+        req.body.cardio !== undefined ||
+        req.body.cardioType !== undefined ||
+        req.body.cardioDistanceKm !== undefined ||
+        req.body.cardioDurationMinutes !== undefined ||
+        req.body.stairmasterFloors !== undefined;
+
+      let cardioData = existingLog?.cardio || existingLog?.running;
+      if (hasCardioPayload) {
+        const parsedCardio = safeJsonParse<any>(req.body.cardio, {});
+        cardioData = {
+          activityType: parsedCardio.activityType || req.body.cardioType || 'running',
+          distanceKm: Number(parsedCardio.distanceKm ?? req.body.cardioDistanceKm ?? 0),
+          durationMinutes: Number(parsedCardio.durationMinutes ?? req.body.cardioDurationMinutes ?? 0),
+          pace: parsedCardio.pace ?? req.body.cardioPace ?? '',
+          inclinePercentage: Number(parsedCardio.inclinePercentage ?? req.body.cardioIncline ?? 0),
+          stairmasterFloors: Number(parsedCardio.stairmasterFloors ?? req.body.stairmasterFloors ?? 0),
+          stairmasterLevel: Number(parsedCardio.stairmasterLevel ?? req.body.stairmasterLevel ?? 0),
+          heartRateAvg: Number(parsedCardio.heartRateAvg ?? req.body.cardioHeartRate ?? 0),
+          caloriesBurned: Number(parsedCardio.caloriesBurned ?? req.body.cardioCalories ?? 0),
+        };
+      }
+
+      // 3. Yoga / Studio Metrics (Preserve existing if omitted)
+      let yogaData = existingLog?.yoga;
+      if (req.body.yoga !== undefined) {
+        yogaData = safeJsonParse<any>(req.body.yoga, existingLog?.yoga);
+      }
+
+      // 4. Uploaded Media & Meals (Preserve existing unless explicitly updated)
+      let postWorkoutPhoto: string | undefined = existingLog?.postWorkoutPhoto || existingLog?.photoUrl;
       if (files?.sessionPhoto?.[0]) {
         postWorkoutPhoto = `/uploads/sessions/${files.sessionPhoto[0].filename}`;
+      } else if ('postWorkoutPhoto' in req.body) {
+        postWorkoutPhoto = req.body.postWorkoutPhoto || undefined;
       }
 
-      let voiceNoteUrl: string | undefined = req.body.audioVoiceNoteUrl || undefined;
+      let voiceNoteUrl: string | undefined = existingLog?.voiceNoteUrl || existingLog?.audioVoiceNoteUrl;
       if (files?.voiceNoteAudio?.[0]) {
         voiceNoteUrl = `/uploads/audio/${files.voiceNoteAudio[0].filename}`;
+      } else if ('audioVoiceNoteUrl' in req.body || 'voiceNoteUrl' in req.body) {
+        voiceNoteUrl = req.body.audioVoiceNoteUrl || req.body.voiceNoteUrl || undefined;
       }
 
-      let existingMeals: any[] = [];
-      if (req.body.existingMeals) {
-        try {
-          existingMeals = typeof req.body.existingMeals === 'string' ? JSON.parse(req.body.existingMeals) : req.body.existingMeals;
-        } catch {
-          existingMeals = [];
+      const hasMealsPayload =
+        req.body.existingMeals !== undefined ||
+        (files?.mealPhotos && files.mealPhotos.length > 0);
+
+      let mealsData: any[] = existingLog?.meals || [];
+      if (hasMealsPayload) {
+        const baseMeals =
+          req.body.existingMeals !== undefined
+            ? safeJsonParse<any[]>(req.body.existingMeals, [])
+            : existingLog?.meals || [];
+        const newMealsMeta = safeJsonParse<any[]>(req.body.newMealsData, []);
+        mealsData = [...baseMeals];
+
+        if (files?.mealPhotos) {
+          files.mealPhotos.forEach((file, idx) => {
+            const photoPath = `/uploads/meals/${file.filename}`;
+            const mealMeta = newMealsMeta[idx] || {};
+            mealsData.push({
+              type: mealMeta.type || 'snack',
+              caption: mealMeta.caption || 'Meal logged',
+              calories: Number(mealMeta.calories) || 0,
+              protein: Number(mealMeta.protein) || 0,
+              carbs: Number(mealMeta.carbs) || 0,
+              fats: Number(mealMeta.fats) || 0,
+              imagePath: photoPath,
+              photoUrl: photoPath,
+              loggedAt: new Date().toISOString(),
+            });
+          });
         }
       }
 
-      const newMealsData = req.body.newMealsData ? (typeof req.body.newMealsData === 'string' ? JSON.parse(req.body.newMealsData) : req.body.newMealsData) : [];
-
-      if (files?.mealPhotos) {
-        files.mealPhotos.forEach((file, idx) => {
-          const photoPath = `/uploads/meals/${file.filename}`;
-          const mealMeta = newMealsData[idx] || {};
-          existingMeals.push({
-            type: mealMeta.type || 'snack',
-            caption: mealMeta.caption || 'Meal logged',
-            calories: mealMeta.calories || 0,
-            protein: mealMeta.protein || 0,
-            carbs: mealMeta.carbs || 0,
-            fats: mealMeta.fats || 0,
-            imagePath: photoPath,
-            photoUrl: photoPath,
-            loggedAt: new Date().toISOString(),
-          });
-        });
-      }
-      
-      const mealsData = existingMeals;
-
-      // Compute Completion Score
+      // 5. Compute Completion Score across all merged daily components
       let score = 0;
+      const hasStrengthLogged = Boolean(
+        workoutData &&
+          ((workoutData.muscleGroups && workoutData.muscleGroups.some((mg: any) => mg.exercises?.length > 0)) ||
+            (workoutData.totalWorkoutReps && workoutData.totalWorkoutReps > 0) ||
+            (workoutData.title && workoutData.title.trim().length > 0 && workoutData.totalSessionDurationMinutes > 0))
+      );
+      const hasCardioLogged = Boolean(
+        cardioData &&
+          (cardioData.distanceKm > 0 || cardioData.stairmasterFloors > 0 || cardioData.durationMinutes > 0)
+      );
+
       if (isRestDay) {
-        score += 60; // Waive workout and cardio requirement
+        score += 55;
       } else {
-        if (totalSessionDurationMinutes > 0 || totalWorkoutReps > 0) score += 35;
-        if (cardioData.distanceKm > 0 || cardioData.stairmasterFloors > 0) score += 25;
+        if (hasStrengthLogged) score += 30;
+        if (hasCardioLogged) score += 25;
       }
-      if (mealsData.length > 0) score += 20;
-      if (voiceNoteUrl) score += 20;
-      const isComplete = score >= 70;
+      if (mealsData.length > 0) score += 25;
+      if (yogaData) score += 15;
+      if (postWorkoutPhoto) score += 15;
+      if (voiceNoteUrl) score += 10;
+      score = Math.min(100, score);
+
+      const isComplete = score >= 50;
 
       // Update client's streak in DurableStore
       const client = DurableStore.findUserById(clientId);
-      const existingLog = DurableStore.findLogByClientAndDate(clientId, date);
       if (client) {
-        const wasAlreadyComplete = existingLog?.completed === true;
+        const wasAlreadyComplete = existingLog?.completed === true || existingLog?.isComplete === true;
         if (isComplete && !wasAlreadyComplete) {
           const newStreak = (client.streak || 0) + 1;
           DurableStore.updateUser(clientId, { streak: newStreak });
         }
       }
 
-      const logId = `log_${clientId}_${date}`;
+      const logId = existingLog?._id || `log_${clientId}_${date}`;
       const logRecord: any = {
         _id: logId,
         clientId,
@@ -246,7 +312,7 @@ router.post(
         isComplete,
         coachCheer: existingLog?.coachCheer || undefined,
         coachFeedback: existingLog?.coachFeedback || undefined,
-        createdAt: new Date().toISOString(),
+        createdAt: existingLog?.createdAt || new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
 
@@ -276,7 +342,7 @@ router.post(
     try {
       const { clientId } = req.params;
       const { reactionEmoji, message, logId } = req.body;
-      const date = new Date().toISOString().split('T')[0];
+      const date = getLocalYMD();
 
       let coachAudioUrl: string | undefined = undefined;
       if (req.file) {
@@ -291,12 +357,8 @@ router.post(
         cheeredAt: new Date().toISOString(),
       };
 
-      let targetLogId = logId;
-      let log = null;
-
-      if (targetLogId && targetLogId !== 'null' && targetLogId !== 'undefined') {
-        // Try to update specific log
-        const updated = DurableStore.updateLogById(targetLogId, {
+      if (logId && logId !== 'null' && logId !== 'undefined') {
+        const updated = DurableStore.updateLogById(logId, {
           coachCheer: feedbackPayload,
           coachFeedback: feedbackPayload,
         } as any);
@@ -305,10 +367,8 @@ router.post(
         }
       }
 
-      // If no logId provided or not found, try to find today's log or create a blank one
-      log = DurableStore.findLogByClientAndDate(clientId, date);
+      let log = DurableStore.findLogByClientAndDate(clientId, date);
       if (!log) {
-        // Create an empty check-in log
         log = {
           _id: `log_${clientId}_${date}`,
           clientId,
@@ -318,6 +378,7 @@ router.post(
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
           coachCheer: feedbackPayload,
+          coachFeedback: feedbackPayload,
         };
         DurableStore.createOrUpdateLog(log);
       } else {

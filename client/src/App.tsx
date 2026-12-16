@@ -1,28 +1,30 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { ToastProvider } from './context/ToastContext';
 import { Header } from './components/Header';
 import { LandingShowcase } from './features/landing/LandingShowcase';
 import { ClientDashboardLayout } from './features/client/ClientDashboardLayout';
 import { CoachDashboard } from './features/coach/CoachDashboard';
-import { IClientUser } from './types';
-import { fetchClients } from './services/api';
+import { IClientUser, IUser } from './types';
+import { fetchClients, fetchClientDetail } from './services/api';
 import { PWAInstallPrompt } from './components/PWAInstallPrompt';
 import { LegalCenterModal } from './components/LegalCenterModal';
 import { PrivacyDataSettingsModal } from './components/PrivacyDataSettingsModal';
+import { AmbientMotionCanvas } from './components/AmbientMotionCanvas';
 import { soundFx } from './utils/audio';
 
 const MainAppContent: React.FC = () => {
-  const { currentUser, isAuthenticated, activeRole } = useAuth();
+  const { currentUser, isAuthenticated, activeRole, logout } = useAuth();
   const [clients, setClients] = useState<IClientUser[]>([]);
   const [isLoadingClients, setIsLoadingClients] = useState<boolean>(true);
+  const [liveClientProfile, setLiveClientProfile] = useState<IClientUser | null>(null);
 
   // Mobile & Compliance Modals
   const [showPWAInstall, setShowPWAInstall] = useState<boolean>(false);
   const [showLegalModal, setShowLegalModal] = useState<boolean>(false);
   const [showPrivacyModal, setShowPrivacyModal] = useState<boolean>(false);
 
-  // Load clients roster if Coach is logged in
-  const loadRoster = async () => {
+  const loadRoster = useCallback(async () => {
     try {
       setIsLoadingClients(true);
       const coachId = currentUser?.role === 'coach' ? currentUser._id : undefined;
@@ -33,80 +35,107 @@ const MainAppContent: React.FC = () => {
     } finally {
       setIsLoadingClients(false);
     }
-  };
+  }, [currentUser?._id, currentUser?.role]);
+
+  const loadActiveClientProfile = useCallback(async () => {
+    if (!currentUser?._id || currentUser.role !== 'client') return;
+    try {
+      const detail = await fetchClientDetail(currentUser._id);
+      const clientDetail = detail as IClientUser & { coach?: IUser };
+      setLiveClientProfile({
+        _id: clientDetail._id,
+        name: clientDetail.name,
+        email: clientDetail.email,
+        role: 'client',
+        avatarUrl: clientDetail.avatarUrl,
+        phone: clientDetail.phone,
+        coachId: clientDetail.coachId,
+        coachCode: clientDetail.coach?.coachCode || currentUser.coachCode,
+        coachName: clientDetail.coach?.name || clientDetail.coachName || currentUser.coachName,
+        fitnessGoal: clientDetail.fitnessGoal || currentUser.fitnessGoal || 'General Fitness & Conditioning',
+        compliance: clientDetail.compliance,
+        streak: clientDetail.compliance?.streak ?? clientDetail.streak ?? currentUser.streak ?? 0,
+        latestLogDate: detail.logs?.[0]?.date || null,
+        totalLogsSubmitted: detail.logs?.length || 0,
+      });
+    } catch (err) {
+      console.error('Failed to sync live athlete profile:', err);
+    }
+  }, [currentUser]);
 
   useEffect(() => {
-    if (isAuthenticated) {
-      loadRoster();
-      
-      // Request notification permissions and schedule reminder for clients
-      if (currentUser?.role === 'client' && 'Notification' in window) {
+    if (isAuthenticated && currentUser) {
+      if (currentUser.role === 'coach') {
+        loadRoster();
+      } else {
+        loadActiveClientProfile();
+      }
+
+      if (currentUser.role === 'client' && 'Notification' in window) {
         if (Notification.permission === 'default') {
-          Notification.requestPermission();
+          Notification.requestPermission().catch(() => {});
         }
-        
-        // Simulating a reminder alert if they haven't logged recently
+
         const reminderTimer = setTimeout(() => {
           if (Notification.permission === 'granted') {
-            new Notification('Coach Reminder!', {
-              body: "Don't break your streak! Time to log your daily fitness and meals.",
-              icon: 'https://cdn-icons-png.flaticon.com/512/2964/2964514.png'
+            new Notification('Aura Fitness Reminder', {
+              body: "Keep your momentum alive — log today's training & nutrition check-in.",
+              icon: '/icon-192.png',
             });
             soundFx.playCheerSound();
           }
-        }, 120000); // Trigger after 2 mins for demo purposes
-        
+        }, 120000);
+
         return () => clearTimeout(reminderTimer);
       }
+    } else {
+      setLiveClientProfile(null);
     }
-  }, [isAuthenticated, currentUser?._id, currentUser?.role]);
+  }, [isAuthenticated, currentUser?._id, currentUser?.role, loadRoster, loadActiveClientProfile]);
 
-  // Convert current user to IClientUser format for ClientDailyLogger
-  const activeClient: IClientUser | null = (currentUser && currentUser.role === 'client')
-    ? {
-        _id: currentUser._id,
-        name: currentUser.name,
-        email: currentUser.email,
-        role: 'client',
-        avatarUrl: currentUser.avatarUrl,
-        coachId: currentUser.coachId,
-        coachName: currentUser.coachName,
-        fitnessGoal: currentUser.fitnessGoal || 'Hypertrophy & Incline Conditioning',
-        compliance: {
-          score: 100,
-          tier: 'green',
+  const activeClient: IClientUser | null =
+    currentUser && currentUser.role === 'client'
+      ? liveClientProfile || {
+          _id: currentUser._id,
+          name: currentUser.name,
+          email: currentUser.email,
+          role: 'client',
+          avatarUrl: currentUser.avatarUrl,
+          coachId: currentUser.coachId,
+          coachName: currentUser.coachName,
+          fitnessGoal: currentUser.fitnessGoal || 'General Fitness & Conditioning',
+          compliance: {
+            score: 0,
+            tier: 'yellow',
+            streak: currentUser.streak || 0,
+            weeklyHistory: [],
+            loggedDaysCount: 0,
+            totalKmRan: 0,
+            averageKmPerRun: 0,
+          },
           streak: currentUser.streak || 0,
-          weeklyHistory: [],
-          loggedDaysCount: 0,
-          totalKmRan: 0,
-          averageKmPerRun: 0,
-        },
-        streak: currentUser.streak || 0,
-        latestLogDate: null,
-        totalLogsSubmitted: 0,
-      }
-    : null;
+          latestLogDate: null,
+          totalLogsSubmitted: 0,
+        }
+      : null;
 
-  // If user is not authenticated, show the interactive Fitness Showcase & Auth Landing page
   if (!isAuthenticated || !currentUser) {
-    return (
-      <LandingShowcase />
-    );
+    return <LandingShowcase />;
   }
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-[var(--bg-void)] text-[var(--text-primary)] flex flex-col font-sans selection:bg-[var(--bg-surface-2)] selection:text-[var(--text-primary)]">
-      {/* Top Header */}
+    <div className="relative min-h-screen w-full overflow-x-hidden bg-[var(--bg-void)] text-[var(--text-primary)] flex flex-col font-sans selection:bg-emerald-500/25 selection:text-[var(--text-primary)]">
+      <AmbientMotionCanvas />
+
       <Header
         onOpenPWAInstall={() => setShowPWAInstall(true)}
         onOpenLegal={() => setShowLegalModal(true)}
         onOpenPrivacy={() => setShowPrivacyModal(true)}
       />
 
-      {/* Main Role Content */}
-      <main className="flex-1 max-w-6xl mx-auto w-full px-3 sm:px-6 lg:px-8 py-4 sm:py-6 animate-fade-in-up">
+      <main className="relative z-10 flex-1 max-w-6xl mx-auto w-full px-3 sm:px-6 lg:px-8 py-4 sm:py-6 animate-fade-in-up">
         {activeRole === 'client' && activeClient && (
-          <ClientDashboardLayout client={activeClient} />
+          <ClientDashboardLayout client={activeClient} onLogSaved={loadActiveClientProfile} />
         )}
 
         {activeRole === 'coach' && (
@@ -119,22 +148,19 @@ const MainAppContent: React.FC = () => {
         )}
       </main>
 
-
-      {/* PWA Install Modal */}
       <PWAInstallPrompt isOpen={showPWAInstall} onClose={() => setShowPWAInstall(false)} />
 
-      {/* Legal Center Modal */}
       <LegalCenterModal
         isOpen={showLegalModal}
         onClose={() => setShowLegalModal(false)}
         initialTab="parq"
       />
 
-      {/* Privacy & GDPR Data Settings Modal */}
       <PrivacyDataSettingsModal
         isOpen={showPrivacyModal}
         onClose={() => setShowPrivacyModal(false)}
         user={currentUser}
+        onAccountDeleted={logout}
       />
     </div>
   );
@@ -142,9 +168,11 @@ const MainAppContent: React.FC = () => {
 
 export const App: React.FC = () => {
   return (
-    <AuthProvider>
-      <MainAppContent />
-    </AuthProvider>
+    <ToastProvider>
+      <AuthProvider>
+        <MainAppContent />
+      </AuthProvider>
+    </ToastProvider>
   );
 };
 
