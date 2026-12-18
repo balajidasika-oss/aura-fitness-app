@@ -28,29 +28,35 @@
   <body class="antialiased selection:bg-emerald-500/30 selection:text-emerald-300 min-h-screen overflow-x-hidden">
     <div id="root"></div>
     <script>
-      // Cache management: clear legacy caches on version bump without breaking new device installs
+      // Cache management: clear legacy SW/caches cleanly on version bump or legacy upgrade
       (function() {
         var currentAppVersion = '2.2.0';
         var storedAppVersion = localStorage.getItem('aura_app_version');
-        
-        if (storedAppVersion && storedAppVersion !== currentAppVersion) {
-          console.log('Upgrading app from ' + storedAppVersion + ' to ' + currentAppVersion + ', clearing legacy caches...');
-          if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.getRegistrations().then(function(registrations) {
-              for (var i = 0; i < registrations.length; i++) {
-                registrations[i].unregister();
-              }
-            });
-          }
-          if ('caches' in window) {
-            caches.keys().then(function(names) {
-              for (var j = 0; j < names.length; j++) {
-                caches.delete(names[j]);
-              }
-            });
-          }
+        var hasLegacyBust = !!localStorage.getItem('aura_cache_bust_102');
+
+        if (hasLegacyBust || (storedAppVersion && storedAppVersion !== currentAppVersion)) {
+          console.log('Upgrading app to ' + currentAppVersion + ', clearing legacy caches...');
+          localStorage.removeItem('aura_cache_bust_102');
           localStorage.setItem('aura_app_version', currentAppVersion);
-          window.location.reload();
+
+          var swCleanup = ('serviceWorker' in navigator)
+            ? navigator.serviceWorker.getRegistrations().then(function(regs) {
+                return Promise.all(regs.map(function(r) { return r.unregister(); }));
+              }).catch(function() {})
+            : Promise.resolve();
+
+          var cacheCleanup = ('caches' in window)
+            ? caches.keys().then(function(names) {
+                return Promise.all(names.map(function(n) { return caches.delete(n); }));
+              }).catch(function() {})
+            : Promise.resolve();
+
+          Promise.all([swCleanup, cacheCleanup]).then(function() {
+            if (!sessionStorage.getItem('aura_reloaded_v220')) {
+              sessionStorage.setItem('aura_reloaded_v220', 'true');
+              window.location.reload();
+            }
+          });
         } else if (!storedAppVersion) {
           localStorage.setItem('aura_app_version', currentAppVersion);
         }
