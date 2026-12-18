@@ -165,13 +165,13 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = () => {
           </div>
 
           {/* Right Column - Kinetic Floating 3D Bento Stage */}
-          <div className="lg:col-span-6 relative h-[410px] sm:h-[500px] w-full flex justify-center items-center max-w-md mx-auto lg:max-w-none">
+          <div className="lg:col-span-6 relative h-[440px] sm:h-[520px] w-full flex justify-center items-center max-w-lg mx-auto lg:max-w-none">
             {/* Ambient Core Glow */}
             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-emerald-500/20 blur-[95px] rounded-full pointer-events-none" />
             <div className="hidden sm:block absolute w-[340px] h-[340px] rounded-full border border-dashed border-cyan-400/20 animate-[spin_28s_linear_infinite]" />
 
             {/* Floating Card 1: Interactive Voice Memo */}
-            <div className="animate-float-slow absolute z-30 left-2 sm:left-4 top-2 sm:top-8 w-[50%] sm:w-60 p-4 glass-card-elevated border border-[var(--border-medium)] shadow-2xl">
+            <div className="animate-float-slow absolute z-30 left-0 sm:left-2 top-0 sm:top-4 w-[47%] sm:w-[235px] p-3.5 sm:p-4 glass-card-elevated border border-[var(--border-medium)] shadow-2xl">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
                   <Mic className="w-4 h-4 text-emerald-400" />
@@ -211,7 +211,7 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = () => {
             </div>
 
             {/* Floating Card 2: Weekly Volume + Live Biometric ECG */}
-            <div className="animate-float-reverse absolute z-20 right-2 sm:right-6 top-24 sm:top-24 w-[52%] sm:w-64 p-4 sm:p-5 glass-card-elevated border border-[var(--border-medium)] shadow-2xl">
+            <div className="animate-float-reverse absolute z-20 right-0 sm:right-2 top-16 sm:top-14 w-[49%] sm:w-[252px] p-3.5 sm:p-5 glass-card-elevated border border-[var(--border-medium)] shadow-2xl">
               <div className="flex items-center justify-between mb-3">
                 <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">Muscle Volume</span>
                 <span className="text-[10px] font-mono font-bold text-cyan-500 dark:text-cyan-400">+14.2%</span>
@@ -251,9 +251,9 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = () => {
             </div>
 
             {/* Floating Card 3: AI Pose Vision Telemetry Pill */}
-            <div className="animate-float-slow absolute z-30 left-4 sm:left-8 bottom-8 sm:bottom-12 px-4 py-3 glass-card-elevated border border-emerald-500/30 shadow-xl flex items-center gap-3" style={{ animationDelay: '1.2s' }}>
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-                <ScanEye className="w-5 h-5" />
+            <div className="animate-float-slow absolute z-30 left-1 sm:left-6 bottom-20 sm:bottom-16 px-3.5 sm:px-4 py-2.5 sm:py-3 glass-card-elevated border border-emerald-500/30 shadow-xl flex items-center gap-2.5 sm:gap-3" style={{ animationDelay: '1.2s' }}>
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                <ScanEye className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
               <div>
                 <div className="flex items-center gap-1.5">
@@ -265,7 +265,7 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = () => {
             </div>
 
             {/* Floating Card 4: Live Sync Orbit Badge */}
-            <div className="animate-float-reverse absolute z-10 right-4 sm:right-2 bottom-2 sm:bottom-10 px-4 py-3 glass-card-elevated border border-violet-500/25 shadow-xl flex items-center gap-2.5" style={{ animationDelay: '2s' }}>
+            <div className="animate-float-reverse absolute z-10 right-1 sm:right-4 bottom-2 sm:bottom-4 px-3.5 sm:px-4 py-2.5 sm:py-3 glass-card-elevated border border-violet-500/25 shadow-xl flex items-center gap-2.5" style={{ animationDelay: '2s' }}>
               <div className="w-8 h-8 rounded-full bg-violet-500/15 border border-violet-500/30 flex items-center justify-center">
                 <Activity className="w-4 h-4 text-violet-400 animate-pulse" />
               </div>
@@ -623,11 +623,13 @@ export const LandingShowcase: React.FC<LandingShowcaseProps> = () => {
 
       {/* Auth Modal */}
       {showAuthModal && (
-        <div className="fixed inset-0 z-50 bg-[var(--bg-void)]/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto animate-fade-in-up">
-          <div className="relative w-full max-w-xl my-8">
+        <div className="fixed inset-0 z-50 bg-[var(--bg-void)]/80 backdrop-blur-sm flex items-start justify-center p-4 sm:p-6 overflow-y-auto animate-fade-in-up">
+          <div className="relative w-full max-w-xl my-auto">
             <button
+              type="button"
+              aria-label="Close modal"
               onClick={() => setShowAuthModal(false)}
-              className="absolute -top-3 -right-3 z-20 w-8 h-8 rounded-full bg-[var(--bg-surface-2)] hover:bg-[var(--bg-surface-1)] text-[var(--text-primary)] flex items-center justify-center border border-[var(--border-subtle)] shadow-lg transition-colors"
+              className="absolute top-3.5 right-3.5 z-20 w-8 h-8 rounded-full bg-[var(--bg-surface-2)] hover:bg-[var(--bg-surface-1)] text-[var(--text-primary)] flex items-center justify-center border border-[var(--border-subtle)] shadow-lg transition-colors"
             >
               ✕
             </button>

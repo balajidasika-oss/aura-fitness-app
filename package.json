@@ -5,8 +5,8 @@
   "scripts": {
     "dev:server": "npm run dev --prefix server",
     "dev:client": "npm run dev --prefix client",
-    "install:all": "npm install --include=dev --prefix server && npm install --include=dev --prefix client",
-    "build": "npm run build --prefix client && npm run build --prefix server",
+    "install:all": "cd server && npm install --include=dev && cd ../client && npm install --include=dev",
+    "build": "cd client && npm run build && cd ../server && npm run build",
     "start": "node server/dist/index.js"
   },
   "keywords": [

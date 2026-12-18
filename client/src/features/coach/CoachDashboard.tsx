@@ -428,7 +428,7 @@ export const CoachDashboard: React.FC<CoachDashboardProps> = ({
                           : 'pill-rose'
                       }`}
                     >
-                      {client.compliance?.score || 100}%
+                      {client.compliance?.score ?? 0}%
                     </span>
                   </div>
                 </div>
@@ -621,7 +621,7 @@ export const CoachDashboard: React.FC<CoachDashboardProps> = ({
                         : 'pill-rose'
                     }`}
                   >
-                    {client.compliance?.score || 100}%
+                    {client.compliance?.score ?? 0}%
                   </span>
                   <ChevronRight className="w-4 h-4 text-[var(--text-muted)]" />
                 </div>

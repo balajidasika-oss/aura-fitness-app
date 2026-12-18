@@ -50,10 +50,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
+  const resetUrlHash = () => {
+    if (typeof window !== 'undefined' && window.location.hash) {
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  };
+
   const login = async (email: string, password: string) => {
     const res = await loginUser({ email, password });
     if (res.user) {
       soundFx.playCheerSound();
+      resetUrlHash();
       setCurrentUser(res.user);
       setOverrideRole(null);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(res.user));
@@ -74,6 +81,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const res = await registerUser(payload);
     if (res.user) {
       soundFx.playSuccessChime();
+      resetUrlHash();
       setCurrentUser(res.user);
       setOverrideRole(null);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(res.user));
@@ -82,6 +90,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const logout = () => {
     soundFx.playTapSound();
+    resetUrlHash();
     setCurrentUser(null);
     setOverrideRole(null);
     localStorage.removeItem(STORAGE_KEY);
